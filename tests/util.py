@@ -2,6 +2,7 @@
 import unittest
 import bs4
 import textwrap
+import tracemalloc
 import soupsieve as sv
 import pytest
 
@@ -37,6 +38,36 @@ def escapes_iframe(parser):
 # normal children of the `iframe`. Before `lxml` 7, Windows wheels of `lxml` use an older `libxml2`.
 PYHTML_ESCAPES_IFRAME = escapes_iframe('html.parser')
 LXML_ESCAPES_IFRAME = LXML_PRESENT and escapes_iframe('lxml')
+
+
+class TracedMemory:
+    """
+    Measure the memory allocated in a block, relative to what was allocated when it started.
+
+    `current` is what the block still holds at the end, and `peak` the most it held at once. Tracing may already be
+    on, such as with `PYTHONTRACEMALLOC`, so it is only started and stopped if it was not, and the memory traced
+    before the block is not counted.
+    """
+
+    def __enter__(self):
+        """Start measuring."""
+
+        self.started = not tracemalloc.is_tracing()
+        if self.started:
+            tracemalloc.start()
+        self.base = tracemalloc.get_traced_memory()[0]
+        tracemalloc.reset_peak()
+        self.current = self.peak = 0
+        return self
+
+    def __exit__(self, *args):
+        """Stop measuring."""
+
+        current, peak = tracemalloc.get_traced_memory()
+        self.current = current - self.base
+        self.peak = peak - self.base
+        if self.started:
+            tracemalloc.stop()
 
 
 class TestCase(unittest.TestCase):

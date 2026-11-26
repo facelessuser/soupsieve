@@ -421,7 +421,6 @@ class TestSoupSieve(util.TestCase):
 
         from bs4 import BeautifulSoup
         import gc
-        import tracemalloc
 
         size = 64 * 1024
         count = 8
@@ -447,16 +446,12 @@ class TestSoupSieve(util.TestCase):
             # not counted.
             run(pattern, markup, values.pop().ljust(size, 'A'))
             gc.collect()
-            tracemalloc.start()
-            try:
+            with util.TracedMemory() as memory:
                 for value in values:
                     run(pattern, markup, value.ljust(size, 'A'))
                 gc.collect()
-                retained = tracemalloc.get_traced_memory()[0]
-            finally:
-                tracemalloc.stop()
             # A cache shared by every call would hold one or two copies of each value.
-            self.assertLess(retained, size, selector)
+            self.assertLess(memory.current, size, selector)
 
     def test_keyword_limit(self):
         """Test that values only compared to keywords are lowered up to the longest keyword, and not past it."""
@@ -499,7 +494,6 @@ class TestSoupSieve(util.TestCase):
         """
 
         from bs4 import BeautifulSoup
-        import tracemalloc
 
         size = 256 * 1024
         long = 'X' * size
@@ -523,15 +517,42 @@ class TestSoupSieve(util.TestCase):
             soup = BeautifulSoup(markup, 'html.parser')
             target = soup.find(id='t')
             pattern = sv.compile(selector, flags=sv.NOCACHE)
+            # Also a run before measuring, so memory that is only allocated the first time is not counted.
             self.assertTrue(pattern.match(target), selector)
-            tracemalloc.start()
-            try:
+            with util.TracedMemory() as memory:
                 pattern.match(target)
-                peak = tracemalloc.get_traced_memory()[1]
-            finally:
-                tracemalloc.stop()
             # Lowering the value would copy it at least once.
-            self.assertLess(peak, size, selector)
+            self.assertLess(memory.peak, size, selector)
+
+    def test_lowercase_names_not_copied(self):
+        """Test that names that are already lowercase, as HTML parsers make them, are cached without a copy."""
+
+        from bs4 import BeautifulSoup
+        import gc
+
+        soup = BeautifulSoup('<div></div>', 'html.parser')
+        matcher = sv.css_match.CSSMatch(sv.compile('div').selectors, soup, None, 0)
+        name = 'my-element'
+        self.assertIs(matcher.lower(name), name)
+        self.assertIs(matcher.lower(name), name)
+        upper = 'My-Element'
+        self.assertEqual(matcher.lower(upper), 'my-element')
+        self.assertIsNot(matcher.lower(upper), upper)
+
+        # Many large distinct names, all lowercase after parsing, would each be copied during the call otherwise.
+        size = 32 * 1024
+        names = [f'x{i:04d}'.ljust(size, 'A') for i in range(64)]
+        soup = BeautifulSoup(''.join(f'<{n}></{n}>' for n in names) + '<div></div>', 'html.parser')
+        del names
+        pattern = sv.compile('div')
+        # Run once before measuring, so memory that is only allocated the first time is not counted.
+        pattern.select(soup)
+        gc.collect()
+        with util.TracedMemory() as memory:
+            pattern.select(soup)
+        # Each name is still lowered to compare it, but the copy is freed right away, so only one is alive at a time.
+        # Without that, all 64 would be alive at the end.
+        self.assertLess(memory.peak, 8 * size)
 
     def test_uses_scope(self):
         """Test finding `:scope` or `&` in any part of a selector, nested ones included."""

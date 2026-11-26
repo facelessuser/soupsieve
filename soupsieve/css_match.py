@@ -836,12 +836,18 @@ class CSSMatch(_DocumentNav):
         The result is cached for the life of this object only, so strings from a document are not held after the call.
         Attribute values are lowered with `util.ascii_lower()` instead, as they are not compared as often and can be
         large and distinct for every element. Those only compared to keywords are not lowered past `KEYWORD_LIMIT`.
+
+        Lowering always returns a new string, even when nothing changes, and HTML parsers already lower names. So when
+        the result is the same, the name itself is cached instead, and the cache holds no copies of names in the tree.
         """
 
         try:
             return self.lower_cache[name]
         except KeyError:
-            value = self.lower_cache[name] = util.ascii_lower(name)
+            value = util.ascii_lower(name)
+            if value == name:
+                value = name
+            self.lower_cache[name] = value
             return value
 
     def get_attribute_keyword(self, el: bs4.Tag, name: str) -> str:
