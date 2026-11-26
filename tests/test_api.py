@@ -416,6 +416,123 @@ class TestSoupSieve(util.TestCase):
             # Each of the `2n` elements is counted among its siblings once.
             self.assertLessEqual(patched.call_count, 2 * n, selector)
 
+    def test_document_strings_not_retained(self):
+        """Test that names and values from a document are not held by a cache after the document is released."""
+
+        from bs4 import BeautifulSoup
+        import gc
+        import tracemalloc
+
+        size = 64 * 1024
+        count = 8
+        cases = (
+            (':dir(ltr)', '<div dir="{}">x</div>'),
+            (':placeholder-shown', '<input type="{}" placeholder="x">'),
+            (':read-write', '<div contenteditable="{}">x</div>'),
+            (':lang(en)', '<html><head><meta http-equiv="{}" content="en"></head><body><p>x</p></body></html>'),
+            ('div', '<{0}>x</{0}><div>x</div>'),
+            ('[data-x]', '<div {}="x" data-x>x</div>'),
+        )
+        def run(pattern: sv.SoupSieve, markup: str, value: str) -> None:
+            soup = BeautifulSoup(markup.format(value), 'html.parser')
+            pattern.select(soup)
+            pattern.filter(soup)
+            [pattern.match(el) for el in soup.find_all(True)]
+
+        for case, (selector, markup) in enumerate(cases):
+            pattern = sv.compile(selector)
+            # Values distinct across all cases, with uppercase letters, which are lowered for comparison.
+            values = [f'X{case}x{i:06d}' for i in range(count + 1)]
+            # Run once before measuring, so memory that is only allocated the first time, such as by coverage, is
+            # not counted.
+            run(pattern, markup, values.pop().ljust(size, 'A'))
+            gc.collect()
+            tracemalloc.start()
+            try:
+                for value in values:
+                    run(pattern, markup, value.ljust(size, 'A'))
+                gc.collect()
+                retained = tracemalloc.get_traced_memory()[0]
+            finally:
+                tracemalloc.stop()
+            # A cache shared by every call would hold one or two copies of each value.
+            self.assertLess(retained, size, selector)
+
+    def test_keyword_limit(self):
+        """Test that values only compared to keywords are lowered up to the longest keyword, and not past it."""
+
+        self.assertEqual(sv.util.ascii_lower('Content-Language', 16), 'content-language')
+        value = 'X' * 17
+        self.assertIs(sv.util.ascii_lower(value, 16), value)
+        self.assertEqual(sv.util.ascii_lower(value), 'x' * 17)
+
+        keywords = (
+            *sv.css_match.DIR_MAP, *sv.css_match.NON_AUTO_DIR_INPUT_TYPES, 'plaintext-only', 'content-language'
+        )
+        self.assertGreaterEqual(sv.css_match.KEYWORD_LIMIT, max(len(k) for k in keywords))
+
+        # A keyword as long as the limit still matches without case sensitivity, and a longer value is invalid.
+        long = 'RTL' + ' ' * 64
+        markup = f"""
+        <html><head><meta http-equiv="Content-Language" content="en"></head>
+        <body>
+        <div id="0" dir="{long}">x</div>
+        <div id="1" contenteditable="TRUE{' ' * 64}">x</div>
+        <input id="2" type="DATETIME-LOCAL" dir="auto" value="שלום">
+        <input id="3" type="TEXT{' ' * 64}" dir="auto" value="שלום">
+        </body></html>
+        """
+        self.assert_selector(markup, 'p, div:lang(en)', ['0', '1'], flags=util.HTML)
+        self.assert_selector(markup, 'div:dir(ltr)', ['0', '1'], flags=util.HTML)
+        self.assert_selector(markup, 'div:read-write', [], flags=util.HTML)
+        self.assert_selector(markup, 'input:dir(ltr)', ['2'], flags=util.HTML)
+        self.assert_selector(markup, 'input:dir(rtl)', ['3'], flags=util.HTML)
+
+    def test_long_values_not_copied(self):
+        """
+        Test that long values only compared to keywords are not copied, so their size does not add to the cost.
+
+        Each case matches only the element `#t`, while the long value is on another element that is checked on the
+        way, such as an ancestor or another control of a form. Attribute selectors, such as `[type=submit]`, are not
+        covered: a case insensitive value is lowered whole to be matched against its pattern, but only for the element
+        being matched, so once for each element.
+        """
+
+        from bs4 import BeautifulSoup
+        import tracemalloc
+
+        size = 256 * 1024
+        long = 'X' * size
+        cases = (
+            (':dir(ltr)', f'<div dir="{long}"><div><p id="t">x</p></div></div>'),
+            (':dir(ltr)', f'<div id="t" dir="auto"><span dir="{long}">x</span></div>'),
+            (':dir(ltr)', f'<input id="t" type="{long}" dir="auto" value="x">'),
+            (':read-write', f'<div contenteditable="true"><div contenteditable="{long}"><p id="t">x</p></div></div>'),
+            (
+                ':lang(en)',
+                f'<html><head><meta http-equiv="{long}" content="fr"><meta http-equiv="content-language" content="en">'
+                '</head><body><p id="t">x</p></body></html>'
+            ),
+            (':default', f'<form><input type="{long}"><button id="t">x</button></form>'),
+            (
+                ':checked',
+                f'<form><input type="{long}" name="a" checked><input id="t" type="radio" name="a" checked></form>'
+            ),
+        )
+        for selector, markup in cases:
+            soup = BeautifulSoup(markup, 'html.parser')
+            target = soup.find(id='t')
+            pattern = sv.compile(selector, flags=sv.NOCACHE)
+            self.assertTrue(pattern.match(target), selector)
+            tracemalloc.start()
+            try:
+                pattern.match(target)
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            # Lowering the value would copy it at least once.
+            self.assertLess(peak, size, selector)
+
     def test_uses_scope(self):
         """Test finding `:scope` or `&` in any part of a selector, nested ones included."""
 

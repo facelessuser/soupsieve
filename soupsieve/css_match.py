@@ -57,6 +57,11 @@ NON_AUTO_DIR_INPUT_TYPES = frozenset((
     'radio', 'file', 'image'
 ))
 
+# The longest keyword an attribute value is compared to without case sensitivity, such as `dir`, `type`,
+# `contenteditable` or `http-equiv`. A longer value can't match any of them, so it is not lowered. This must be
+# raised if a longer keyword is compared, or the value would not be lowered for it.
+KEYWORD_LIMIT = len('content-language')
+
 # HTML elements whose text is ignored when resolving `dir="auto"` on an ancestor.
 AUTO_DIR_IGNORED_ELEMENTS = frozenset(('bdi', 'script', 'style', 'textarea'))
 
@@ -165,6 +170,9 @@ def uses_scope(selectors: ct.SelectorList) -> bool:
 class _DocumentNav:
     """Navigate a Beautiful Soup document."""
 
+    # Lowers a name from the tree, such as a tag or attribute name. Provided by `CSSMatch`.
+    lower: Callable[[str], str]
+
     @classmethod
     def assert_valid_input(cls, tag: Any) -> None:
         """Check if valid input tag or document."""
@@ -232,7 +240,7 @@ class _DocumentNav:
             return False
 
         return bool(
-            ((el.name if self.is_xml_tree(el) else util.lower(el.name)) == 'template') and
+            ((el.name if self.is_xml_tree(el) else self.lower(el.name)) == 'template') and
             self.is_html_tag(el)  # type: ignore[attr-defined]
         )
 
@@ -456,9 +464,8 @@ class _DocumentNav:
 
         return getattr(attr_name, 'namespace', None), getattr(attr_name, 'name', None)
 
-    @classmethod
     def get_attribute_by_name(
-        cls,
+        self,
         el: bs4.Tag,
         name: str,
         default: str | Sequence[str] | None = None
@@ -472,7 +479,7 @@ class _DocumentNav:
                 value = '' if v is None else v
         else:
             for k, v in el.attrs.items():
-                if util.lower(k) == name:
+                if self.lower(k) == name:
                     value = '' if v is None else v
                     break
         return value
@@ -485,11 +492,10 @@ class _DocumentNav:
             for k, v in el.attrs.items():
                 yield k, '' if v is None else v
 
-    @classmethod
-    def get_classes(cls, el: bs4.Tag) -> Sequence[str]:
+    def get_classes(self, el: bs4.Tag) -> Sequence[str]:
         """Get classes."""
 
-        classes = cls.get_attribute_by_name(el, 'class', [])
+        classes = self.get_attribute_by_name(el, 'class', [])
         if isinstance(classes, str):
             classes = RE_NOT_WS.findall(classes)
         return cast(Sequence[str], classes)
@@ -742,14 +748,19 @@ class CSSMatch(_DocumentNav):
         #
         # So a new cache must be declared here, only be read or written when `enable_cache` is true, and be
         # cleared in `reset()`. Keys are the `id()` of elements, which stay valid as long as the tree does
-        # not change. The pattern cache in `css_parser` and `util.lower()` do not depend on the tree.
+        # not change. The pattern cache in `css_parser` does not depend on the tree.
         # The caches are not bounded: the class documentation explains why, and how much memory they can use.
         #
-        # The one exception is `lang_match_cache`, which is used even with `NOCACHE`. It holds whether a
-        # language matches a `:lang()`, keyed by the `:lang()` of the compiled selector, which lives as long
-        # as this object, and by the language itself, not by an element. Nothing in it comes from the tree,
-        # so it cannot go stale, and without it a long language tag shared by many elements would make
-        # `:lang()` quadratic.
+        # The exceptions are `lang_match_cache` and `lower_cache`, which are used even with `NOCACHE`.
+        # `lang_match_cache` holds whether a language matches a `:lang()`, keyed by the `:lang()` of the
+        # compiled selector, which lives as long as this object, and by the language itself, not by an
+        # element. Nothing in it comes from the tree, so it cannot go stale, and without it a long language
+        # tag shared by many elements would make `:lang()` quadratic.
+        #
+        # `lower_cache` holds names, such as tag and attribute names, lowered for comparison, keyed by the
+        # name itself, so it cannot go stale either. Names come from the document, so they are only cached
+        # for the life of this object: a cache shared by every call would hold strings from documents that
+        # have been released, and a document can make them as large as it likes.
         self.enable_cache = not bool(self.flags & util.NOCACHE)
         self.nth_cache: dict[Hashable, NthState] = {}
         # The caches of relations are keyed by the relation first, then the element, as a key of both in a tuple
@@ -769,6 +780,8 @@ class CSSMatch(_DocumentNav):
         self.contains_patterns: dict[int, tuple[re.Pattern[str] | None, int]] = {}
         # Used even with `NOCACHE`, as it does not depend on the tree.
         self.lang_match_cache: dict[tuple[int, str], bool] = {}
+        # Used even with `NOCACHE`, as it does not depend on the tree.
+        self.lower_cache: dict[str, str] = {}
 
         # Find the root element for the whole tree
         doc = scope
@@ -814,6 +827,31 @@ class CSSMatch(_DocumentNav):
         self.contains_cache.clear()
         self.contains_patterns.clear()
         self.lang_match_cache.clear()
+        self.lower_cache.clear()
+
+    def lower(self, name: str) -> str:
+        """
+        Lower the ASCII letters of a name from the tree, such as a tag or attribute name.
+
+        The result is cached for the life of this object only, so strings from a document are not held after the call.
+        Attribute values are lowered with `util.ascii_lower()` instead, as they are not compared as often and can be
+        large and distinct for every element. Those only compared to keywords are not lowered past `KEYWORD_LIMIT`.
+        """
+
+        try:
+            return self.lower_cache[name]
+        except KeyError:
+            value = self.lower_cache[name] = util.ascii_lower(name)
+            return value
+
+    def get_attribute_keyword(self, el: bs4.Tag, name: str) -> str:
+        """
+        Get the value of an attribute that is only compared to keywords, lowered, or an empty string if it is missing.
+
+        A value longer than any keyword is not lowered, as it can't match, so its size does not matter.
+        """
+
+        return util.ascii_lower(cast(str, self.get_attribute_by_name(el, name, '')), KEYWORD_LIMIT)
 
     def supports_namespaces(self) -> bool:
         """Check if namespaces are supported in the HTML type."""
@@ -844,13 +882,13 @@ class CSSMatch(_DocumentNav):
         """Get tag."""
 
         name = self.get_tag_name(el)
-        return util.lower(name) if name is not None and not self.is_xml else name
+        return self.lower(name) if name is not None and not self.is_xml else name
 
     def get_prefix(self, el: bs4.Tag) -> str | None:
         """Get prefix."""
 
         prefix = self.get_prefix_name(el)
-        return util.lower(prefix) if prefix is not None and not self.is_xml else prefix
+        return self.lower(prefix) if prefix is not None and not self.is_xml else prefix
 
     @staticmethod
     def find_text_dir(text: str) -> int | None:
@@ -876,7 +914,7 @@ class CSSMatch(_DocumentNav):
                     # to HTML elements: the text of others (SVG, MathML, etc.) is analyzed like any other.
                     if self.is_html_tag(node) and (
                         self.get_tag(node) in AUTO_DIR_IGNORED_ELEMENTS or
-                        DIR_MAP.get(util.lower(self.get_attribute_by_name(node, 'dir', '')), None) is not None
+                        DIR_MAP.get(self.get_attribute_keyword(node, 'dir'), None) is not None
                     ):
                         continue  # pragma: no cover
 
@@ -986,7 +1024,7 @@ class CSSMatch(_DocumentNav):
                 ns = None
 
             insensitive = self.attribute_names_insensitive(el)
-            target = util.lower(attr) if insensitive else attr
+            target = self.lower(attr) if insensitive else attr
             for k, v in self.iter_attributes(el):
 
                 # Get attribute parts
@@ -995,7 +1033,7 @@ class CSSMatch(_DocumentNav):
                 # Can't match a prefix attribute as we haven't specified one to match
                 # Try to match it normally as a whole `p:a` as selector may be trying `p\:a`.
                 if ns is None:
-                    if (util.lower(k) if insensitive else k) == target:
+                    if (self.lower(k) if insensitive else k) == target:
                         value = v
                         break
                     # Coverage is not finding this even though it is executed.
@@ -1008,14 +1046,14 @@ class CSSMatch(_DocumentNav):
                     continue
 
                 # The attribute doesn't match.
-                if (util.lower(name) if insensitive and name is not None else name) != target:
+                if (self.lower(name) if insensitive and name is not None else name) != target:
                     continue
 
                 value = v
                 break
         else:
             for k, v in self.iter_attributes(el):
-                if util.lower(attr) != util.lower(k):
+                if self.lower(attr) != self.lower(k):
                     continue
                 value = v
                 break
@@ -1051,12 +1089,12 @@ class CSSMatch(_DocumentNav):
         inverse = attribute.inverse
         # As in `match_attribute_name()`, names are only case insensitive on HTML elements in HTML documents.
         insensitive = self.attribute_names_insensitive(el)
-        target = util.lower(attribute.attribute) if insensitive else attribute.attribute
+        target = self.lower(attribute.attribute) if insensitive else attribute.attribute
         for k, v in self.iter_attributes(el):
             # The local name of an attribute without a namespace is the whole name.
             namespace, name = self.split_namespace(el, k)
             local = name if namespace is not None and name is not None else k
-            if (util.lower(local) if insensitive else local) != target:
+            if (self.lower(local) if insensitive else local) != target:
                 continue
             if pattern is None:
                 return True
@@ -1135,7 +1173,7 @@ class CSSMatch(_DocumentNav):
         if self.is_xml:
             return name == el.name
         el_name = el.name
-        return util.lower(name) == (util.lower(el_name) if el_name is not None else el_name)
+        return self.lower(name) == (self.lower(el_name) if el_name is not None else el_name)
 
     def match_tag(self, el: bs4.Tag, tag: ct.SelectorTag | None) -> bool:
         """Match the tag."""
@@ -1727,7 +1765,7 @@ class CSSMatch(_DocumentNav):
     def is_submit_button(self, el: bs4.Tag) -> bool:
         """Check if an `input` or `button` is a submit button."""
 
-        v = util.lower(cast(str, self.get_attribute_by_name(el, 'type', '')))
+        v = self.get_attribute_keyword(el, 'type')
         if self.get_tag(el) == 'input':
             return v in ('submit', 'image')
 
@@ -1811,7 +1849,7 @@ class CSSMatch(_DocumentNav):
             elif (
                 radio_name and
                 self.get_attribute_by_name(el, 'checked') is not None and
-                util.lower(cast(str, self.get_attribute_by_name(el, 'type', ''))) == 'radio'
+                self.get_attribute_keyword(el, 'type') == 'radio'
             ):
                 forms.checked[(id(form), radio_name)] = el
 
@@ -1996,15 +2034,15 @@ class CSSMatch(_DocumentNav):
             for k, v in self.iter_attributes(parent):
                 attr_ns, attr = self.split_namespace(parent, k)
                 if (
-                    ((not has_ns or has_html_ns) and (util.lower(k) if not self.is_xml else k) == 'lang') or
+                    ((not has_ns or has_html_ns) and (self.lower(k) if not self.is_xml else k) == 'lang') or
                     (
                         has_ns and not has_html_ns and attr_ns == NS_XML and
-                        (util.lower(attr) if not self.is_xml and attr is not None else attr) == 'lang'
+                        (self.lower(attr) if not self.is_xml and attr is not None else attr) == 'lang'
                     )
                 ):
                     found_lang = v
                     break
-                if has_svg_ns and attr_ns is None and (util.lower(k) if not self.is_xml else k) == 'lang':
+                if has_svg_ns and attr_ns is None and (self.lower(k) if not self.is_xml else k) == 'lang':
                     svg_lang = v
             if found_lang is None:
                 found_lang = svg_lang
@@ -2040,9 +2078,12 @@ class CSSMatch(_DocumentNav):
                         c_lang = False
                         content = None
                         for k, v in self.iter_attributes(child2):
-                            if util.lower(k) == 'http-equiv' and util.lower(v) == 'content-language':
+                            if (
+                                self.lower(k) == 'http-equiv' and
+                                util.ascii_lower(cast(str, v), KEYWORD_LIMIT) == 'content-language'
+                            ):
                                 c_lang = True
-                            if util.lower(k) == 'content':
+                            if self.lower(k) == 'content':
                                 content = v
                             if c_lang and content:
                                 found_lang = content
@@ -2087,7 +2128,7 @@ class CSSMatch(_DocumentNav):
             if self.is_html_tag(el):
 
                 # Element has defined direction of left to right or right to left
-                direction = DIR_MAP.get(util.lower(self.get_attribute_by_name(el, 'dir', '')), None)
+                direction = DIR_MAP.get(self.get_attribute_keyword(el, 'dir'), None)
                 if direction not in (None, 0):
                     return direction
 
@@ -2096,7 +2137,7 @@ class CSSMatch(_DocumentNav):
                 is_input = name == 'input'
                 is_textarea = name == 'textarea'
                 is_bdi = name == 'bdi'
-                itype = util.lower(self.get_attribute_by_name(el, 'type', '')) if is_input else ''
+                itype = self.get_attribute_keyword(el, 'type') if is_input else ''
                 if is_input and itype == 'tel' and direction is None:
                     return ct.SEL_DIR_LTR
 
@@ -2173,7 +2214,7 @@ class CSSMatch(_DocumentNav):
 
         out_of_range = False
 
-        itype = util.lower(cast(str, self.get_attribute_by_name(el, 'type', '')))
+        itype = self.get_attribute_keyword(el, 'type')
 
         # A `range` input always has a minimum and maximum, 0 and 100 by default, and its value
         # is clamped to them, so it is out of range only when its maximum is less than its minimum.
@@ -2264,7 +2305,7 @@ class CSSMatch(_DocumentNav):
 
         name = self.get_tag(el)
         if name == 'input':
-            itype = util.lower(cast(str, self.get_attribute_by_name(el, 'type', '')))
+            itype = self.get_attribute_keyword(el, 'type')
             value = cast(str, self.get_attribute_by_name(el, 'value', ''))
             value = value.replace('\r', '').replace('\n', '')
             if itype in ('url', 'email'):
@@ -2298,7 +2339,7 @@ class CSSMatch(_DocumentNav):
             visited.append(key)
             state = self.get_attribute_by_name(node, 'contenteditable') if self.is_html_tag(node) else None
             if isinstance(state, str):
-                state = util.lower(state)
+                state = util.ascii_lower(state, KEYWORD_LIMIT)
                 if state in ('', 'true', 'plaintext-only'):
                     editable = True
                     break

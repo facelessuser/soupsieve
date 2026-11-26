@@ -5,6 +5,13 @@ icon: lucide/scroll-text
 
 ## 4.1.4
 
+-   **FIX**: Names and values from a document, such as tag names, attribute names, and the values of `dir`, `type`,
+    and `contenteditable`, are no longer held in memory after the document is released. They were lowered for
+    comparison through a cache shared by every call, which limited the number of strings but not their size, so a
+    long running process matching untrusted documents could hold many large strings. Names are now cached only for
+    the life of a single `select()`, `match()`, `filter()`, or `closest()` call, and values are not cached. A value
+    that is only compared to keywords, such as `dir="rtl"`, is not lowered when it is longer than any keyword, as it
+    can't match one, so a long value adds nothing to the cost of matching.
 -   **FIX**: `:root` no longer matches an element that has a top level text sibling made only of non-ASCII white space,
     such as a non-breaking space, as such text was treated as white space. Only HTML white space is ignored, as with
     `:empty`.
