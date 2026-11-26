@@ -50,6 +50,12 @@ NS_XHTML = 'http://www.w3.org/1999/xhtml'
 NS_XML = 'http://www.w3.org/XML/1998/namespace'
 NS_SVG = 'http://www.w3.org/2000/svg'
 
+# Hyphenated names that HTML reserves and does not allow as custom element names.
+RESERVED_CUSTOM_ELEMENT_NAMES = frozenset((
+    'annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri',
+    'font-face-format', 'font-face-name', 'missing-glyph'
+))
+
 # Values of `type` that put an `input` in a state that does not use its value for `dir="auto"`.
 # A missing or invalid value is the Text state, which does.
 NON_AUTO_DIR_INPUT_TYPES = frozenset((
@@ -392,12 +398,6 @@ class _DocumentNav:
         """Get tag."""
 
         return el.name if el is not None else None
-
-    @staticmethod
-    def get_prefix_name(el: bs4.Tag) -> str | None:
-        """Get prefix."""
-
-        return el.prefix
 
     @staticmethod
     def get_uri(el: bs4.Tag | None) -> str | None:
@@ -883,12 +883,6 @@ class CSSMatch(_DocumentNav):
 
         name = self.get_tag_name(el)
         return self.lower(name) if name is not None and not self.is_xml else name
-
-    def get_prefix(self, el: bs4.Tag) -> str | None:
-        """Get prefix."""
-
-        prefix = self.get_prefix_name(el)
-        return self.lower(prefix) if prefix is not None and not self.is_xml else prefix
 
     @staticmethod
     def find_text_dir(text: str) -> int | None:
@@ -2258,28 +2252,36 @@ class CSSMatch(_DocumentNav):
         `:defined` is related to custom elements in a browser.
 
         - If the document is XML (not XHTML), no tags will match.
-        - Tags that are not custom (don't have a hyphen) are marked defined.
-        - If the tag has a prefix (without or without a namespace), it will not match.
-        - HTML elements with an `is` attribute (customized built-in elements) are created as undefined,
-          like custom tags, so they don't match.
-
-        This is of course requires the parser to provide us with the proper prefix and namespace info,
-        if it doesn't, there is nothing we can do.
+        - As in a browser, only an HTML element can be undefined: one with a valid custom element name
+          (autonomous custom elements), or with an `is` attribute (customized built-in elements). Elements
+          in another namespace, or in none in XHTML, are always defined. Prefixes don't matter.
+        - Parsers that don't record namespaces, such as `html.parser`, make every element an HTML element,
+          so hyphenated SVG and MathML elements can't be told apart from custom elements there.
         """
 
         name = self.get_tag(el)
-        return (
-            self.is_html and name is not None and (
-                (name.find('-') == -1 and not self.is_customized_builtin(el)) or
-                name.find(':') != -1 or
-                self.get_prefix(el) is not None
-            )
+        # The namespace is checked last, as most elements have neither a custom element name nor an `is` attribute.
+        return self.is_html and name is not None and not (
+            (self.is_custom_element_name(name) or self.get_attribute_by_name(el, 'is') is not None) and
+            self.is_html_tag(el)
         )
 
-    def is_customized_builtin(self, el: bs4.Tag) -> bool:
-        """Check if an HTML element has an `is` attribute, which makes it a customized built-in element."""
+    def is_custom_element_name(self, name: str) -> bool:
+        """
+        Check if a name, as returned by `get_tag()`, is a valid custom element name.
 
-        return self.is_html_tag(el) and self.get_attribute_by_name(el, 'is') is not None
+        It must contain a hyphen, start with an ASCII lowercase letter, have no ASCII uppercase letters, and not
+        be a name that HTML reserves. Other characters, such as `.`, `:` or `é`, are allowed, as the HTML
+        specification, Chrome and Firefox do. Safari still follows an older, narrower rule.
+
+        HTML names are already lowered by `get_tag()`, so only XHTML names, which keep their case, are checked
+        for uppercase letters.
+        """
+
+        return (
+            '-' in name and 'a' <= name[0] <= 'z' and (not self.is_xml or name == self.lower(name)) and
+            name not in RESERVED_CUSTOM_ELEMENT_NAMES
+        )
 
     def match_placeholder_shown(self, el: bs4.Tag) -> bool:
         """
@@ -2330,7 +2332,7 @@ class CSSMatch(_DocumentNav):
         # Every element visited shares the state, so cache it to avoid walking the same ancestors again.
         visited: list[int] = []
         editable = False
-        node = el  # type: bs4.Tag | None
+        node: bs4.Tag | None = el
         while node is not None:
             key = id(node)
             if key in self.edit_cache:
