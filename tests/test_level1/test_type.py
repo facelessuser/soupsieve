@@ -100,6 +100,43 @@ class TestType(util.TestCase):
             flags=util.XML
         )
 
+    def test_type_case_foreign(self):
+        """Element names are only case insensitive on HTML elements in HTML documents."""
+
+        markup = """
+        <div id="0"></div>
+        <svg id="1"><linearGradient id="2"></linearGradient><clipPath id="3"></clipPath>
+        <foreignObject id="4"><p id="5"></p></foreignObject></svg>
+        <math id="6"><mi id="7"></mi></math>
+        """
+
+        # The HTML parser converts tag names to lowercase, then restores the case of some SVG ones.
+        for selector, expected in (
+            ('linearGradient', ['2']),
+            ('lineargradient', []),
+            ('LINEARGRADIENT', []),
+            ('clipPath', ['3']),
+            ('clippath', []),
+            ('foreignObject', ['4']),
+            ('foreignobject', []),
+            ('svg|clipPath', ['3']),
+            ('svg|clippath', []),
+            ('DIV', ['0']),
+            ('P', ['5']),
+            ('MI', [])
+        ):
+            self.assert_selector(
+                markup,
+                selector,
+                expected,
+                namespaces={'svg': 'http://www.w3.org/2000/svg'},
+                flags=util.HTML5
+            )
+
+        # Without namespaces, as with `html.parser`, every element is an HTML element.
+        self.assert_selector(markup, 'CLIPPATH', ['3'], flags=util.PYHTML)
+        self.assert_selector(markup, 'MI', ['7'], flags=util.PYHTML)
+
     def test_invalid_syntax(self):
         """Test invalid syntax."""
 

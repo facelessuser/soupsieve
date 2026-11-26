@@ -23,6 +23,12 @@ If a default namespace is defined in the [namespace dictionary](../api.md#namesp
 [namespace](#namespace-selectors) is explicitly defined, it will be assumed that the element must be in the default
 namespace.
 
+Element names are matched without case sensitivity only on HTML elements in HTML documents. On other elements, such as
+SVG and MathML elements in an HTML document, and in XML documents, the name must match exactly. HTML parsers convert
+tag names to lowercase, then restore the case of some SVG ones, so an SVG element's `linearGradient` is matched by
+`#!css linearGradient`, but not by `#!css lineargradient`. A parser that does not record namespaces, such as
+`html.parser`, treats every element as an HTML element.
+
 /// tab | Syntax
 ```css
 element

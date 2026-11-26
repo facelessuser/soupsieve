@@ -1121,14 +1121,25 @@ class CSSMatch(_DocumentNav):
         return match
 
     def match_tagname(self, el: bs4.Tag, tag: ct.SelectorTag) -> bool:
-        """Match tag name."""
+        """
+        Match tag name.
+
+        As with attribute names in `match_attribute_name()`, element names are only matched case insensitively on
+        HTML elements in HTML documents. Elsewhere, such as on SVG and MathML elements in an HTML document, they must
+        match exactly, as the HTML specification says and as Firefox and Safari do (Chrome ignores the case
+        everywhere). The HTML parser converts tag names to lowercase, then restores the case of some SVG ones, such
+        as `linearGradient`, so `linearGradient` matches such an element and `lineargradient` does not. A document
+        without namespaces, such as one from `html.parser`, has only HTML elements.
+        """
 
         name = tag.name
         if name is None or name == '*':
             return True
-        if self.is_xml:
-            return name == el.name
         el_name = el.name
+        if name == el_name:
+            return True
+        if self.is_xml or not self.is_html_tag(el):
+            return False
         return util.lower(name) == (util.lower(el_name) if el_name is not None else el_name)
 
     def match_tag(self, el: bs4.Tag, tag: ct.SelectorTag | None) -> bool:

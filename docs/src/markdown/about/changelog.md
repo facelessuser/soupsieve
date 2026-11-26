@@ -25,6 +25,10 @@ icon: lucide/scroll-text
     specification says and Firefox and Safari do. On SVG and MathML elements in an HTML document, the name must now
     match exactly, so `[viewbox]` no longer matches an SVG element's `viewBox`. A document parsed without namespaces,
     such as with `html.parser`, only has HTML elements, so it is unaffected.
+-   **FIX**: Element names are only matched without case sensitivity on HTML elements in HTML documents, as the HTML
+    specification says and Firefox and Safari do. On SVG and MathML elements in an HTML document, the name must now
+    match exactly, so `lineargradient` no longer matches an SVG element's `linearGradient`. A document parsed without
+    namespaces, such as with `html.parser`, only has HTML elements, so it is unaffected.
 
 ## 4.1.3
 
