@@ -35,6 +35,14 @@ class TestSoupSieve(util.TestCase):
             with self.assertRaises(sv.SelectorSyntaxError, msg=selector):
                 sv.compile(selector, ignore=ignore)
 
+    def test_ignore_non_ascii_custom_name(self):
+        """Test that a custom selector with a non-ASCII name can be ignored."""
+
+        sv.purge()
+        name = ':--\u212a'
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile(name, custom={name: 'p'}, ignore=[name])
+
     def test_ignore_aliases(self):
         """Test that an alias of a pseudo-class must be ignored separately."""
 

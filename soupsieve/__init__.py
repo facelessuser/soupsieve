@@ -30,6 +30,7 @@ from .__meta__ import __version__, __version_info__  # noqa: F401
 from . import css_parser as cp
 from . import css_match as cm
 from . import css_types as ct
+from . import util
 from .util import DEBUG, NOCACHE, NOSTRICT, SelectorSyntaxError  # noqa: F401
 import bs4
 from typing import Any, Mapping, Iterator, Iterable, cast
@@ -70,7 +71,7 @@ def compile(  # noqa: A001
         ct.CustomSelectors(
             cast('dict[str, str | ct.SelectorList]', custom), max_selectors=max_selectors
         ) if custom is not None and not isinstance(custom, ct.CustomSelectors) else custom,
-        tuple(i.lower() for i in ignore) if ignore is not None else ignore,
+        tuple(util.lower(i) for i in ignore) if ignore is not None else ignore,
         flags,
         max_selectors
     )
