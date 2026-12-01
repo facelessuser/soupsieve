@@ -28,12 +28,10 @@ Such advisories are kept private as the issue is explored.
 
 ## Security Vulnerability Workflow
 
-We will strive to acknowledge the report in about two business days.
-
 Reports will be kept private until the issue is properly understood.
 
-If the report is accepted we will notify Tidelift (who we've partnered with), request a CVE from GitHub, and work with
-the reporter to find a resolution. Work will be done privately, until resolved.
+If the report is accepted, we will request a CVE from GitHub, and work with the reporter to find a resolution. Work will
+be done privately, until resolved.
 
 The fix, announcement, and release will be negotiated with the reporter.
 
