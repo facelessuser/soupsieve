@@ -979,7 +979,7 @@ class CSSMatch(_DocumentNav):
             else:
                 ns = None
 
-            insensitive = self.attribute_names_insensitive(el)
+            insensitive = self.names_insensitive(el)
             target = util.lower(attr) if insensitive else attr
             for k, v in self.iter_attributes(el):
 
@@ -1015,12 +1015,13 @@ class CSSMatch(_DocumentNav):
                 break
         return value
 
-    def attribute_names_insensitive(self, el: bs4.Tag) -> bool:
+    def names_insensitive(self, el: bs4.Tag) -> bool:
         """
-        Check if attribute names are matched case insensitively, which is only on HTML elements in HTML documents.
+        Check if element and attribute names are matched case insensitively.
 
-        This is `not self.is_xml and self.is_html_tag(el)`, written out as it runs for each element an attribute
-        selector checks: a document without namespaces only has HTML elements.
+        They are only on HTML elements in HTML documents. This is `not self.is_xml and self.is_html_tag(el)`,
+        written out as it runs for each element a type or attribute selector checks: a document without namespaces
+        only has HTML elements.
         """
 
         if self.is_xml:
@@ -1044,7 +1045,7 @@ class CSSMatch(_DocumentNav):
 
         inverse = attribute.inverse
         # As in `match_attribute_name()`, names are only case insensitive on HTML elements in HTML documents.
-        insensitive = self.attribute_names_insensitive(el)
+        insensitive = self.names_insensitive(el)
         target = util.lower(attribute.attribute) if insensitive else attribute.attribute
         for k, v in self.iter_attributes(el):
             # The local name of an attribute without a namespace is the whole name.
@@ -1138,9 +1139,8 @@ class CSSMatch(_DocumentNav):
         el_name = el.name
         if name == el_name:
             return True
-        if self.is_xml or not self.is_html_tag(el):
-            return False
-        return util.lower(name) == (util.lower(el_name) if el_name is not None else el_name)
+        # Most elements don't match, so compare the names before checking whether the element is an HTML element.
+        return util.lower(name) == util.lower(el_name) and self.names_insensitive(el)
 
     def match_tag(self, el: bs4.Tag, tag: ct.SelectorTag | None) -> bool:
         """Match the tag."""

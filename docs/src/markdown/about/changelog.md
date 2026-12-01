@@ -28,7 +28,7 @@ icon: lucide/scroll-text
 -   **FIX**: Element names are only matched without case sensitivity on HTML elements in HTML documents, as the HTML
     specification says and Firefox and Safari do. On SVG and MathML elements in an HTML document, the name must now
     match exactly, so `lineargradient` no longer matches an SVG element's `linearGradient`. A document parsed without
-    namespaces, such as with `html.parser`, only has HTML elements, so it is unaffected.
+    namespaces, such as with `html.parser`, only has HTML elements, so it is unaffected (@Juanna470).
 
 ## 4.1.3
 

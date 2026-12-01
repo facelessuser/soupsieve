@@ -123,7 +123,12 @@ class TestType(util.TestCase):
             ('svg|clippath', []),
             ('DIV', ['0']),
             ('P', ['5']),
-            ('MI', [])
+            ('MI', []),
+            # The `svg` and `math` elements are not HTML elements either.
+            ('svg', ['1']),
+            ('SVG', []),
+            ('math', ['6']),
+            ('MATH', [])
         ):
             self.assert_selector(
                 markup,
