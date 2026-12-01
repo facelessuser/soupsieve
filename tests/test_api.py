@@ -453,6 +453,17 @@ class TestSoupSieve(util.TestCase):
             # A cache shared by every call would hold one or two copies of each value.
             self.assertLess(memory.current, size, selector)
 
+    def test_util_lower_not_cached(self):
+        """Test that `util.lower()`, kept for code outside Soup Sieve, lowers ASCII letters only and holds nothing."""
+
+        self.assertEqual(sv.util.lower('DIV-É'), 'div-É')
+        self.assertFalse(hasattr(sv.util.lower, 'cache_info'))
+        size = 64 * 1024
+        with util.TracedMemory() as memory:
+            for i in range(8):
+                sv.util.lower(f'X{i:06d}'.ljust(size, 'A'))
+        self.assertLess(memory.current, size)
+
     def test_keyword_limit(self):
         """Test that values only compared to keywords are lowered up to the longest keyword, and not past it."""
 

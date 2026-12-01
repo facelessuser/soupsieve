@@ -205,6 +205,14 @@ document one call at a time, such as calling [`match`](./api.md#soupsievematch) 
 protections and can take time that grows faster than the size of the document. To test many elements, use one select,
 or one filter with a list of them.
 
+Like time, the memory used to match a document grows with the size of the document and of the selector. Soup Sieve
+releases it when the call returns, and holds nothing from a document afterwards: the only cache that outlives a call
+holds compiled selectors, and can be cleared with [`purge`](./api.md#soupsievepurge). Before 4.1.4, names and some
+attribute values from documents were kept in a cache shared by every call, even after the documents were released (see
+the [change log](./about/changelog.md)). Beautiful Soup's own tree already takes several times the size of the HTML it
+is parsed from, so if large documents are a concern, limiting the size of the input is the responsibility of the
+application, both for parsing and for matching.
+
 Some options give up these protections:
 
 -   The [`NOCACHE`](./api.md#soupseivenocache) flag turns off the caches, so the selectors above look at the same
@@ -227,7 +235,8 @@ meant to accomplish a few things.
     them after testing them.
 
 As always, we here at Soup Sieve are happy to hear about real performance concerns that are within our power to improve,
-and will always take them seriously. A report should show the time to match growing faster than the size of the
-document, measured at increasing sizes, as a large document is slow even when the time grows linearly. It should be
-noted that exposing time critical systems, with large document trees, to untrusted user inputs, will open you up to
-performance related exploits.
+and will always take them seriously. A report should show the time or memory to match growing faster than the size of
+the document, measured at increasing sizes, as a large document is slow and uses a lot of memory even when they grow
+linearly, or memory that is still held after the call returns and the document is released. It should be noted that
+exposing time critical systems, with large document trees, to untrusted user inputs, will open you up to performance
+related exploits.

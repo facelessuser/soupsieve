@@ -31,6 +31,17 @@ def ascii_lower(string: str, limit: int | None = None) -> str:
     return string.lower() if string.isascii() else string.translate(ASCII_LOWER)
 
 
+def lower(string: str) -> str:
+    """
+    Lower ASCII letters only.
+
+    Kept for code outside Soup Sieve that uses it, such as PySpelling. It is no longer cached, as the cache held strings
+    from documents after they were released. Soup Sieve itself uses `ascii_lower()`.
+    """
+
+    return ascii_lower(string)
+
+
 class SelectorSyntaxError(Exception):
     """Syntax error in a CSS selector."""
 
