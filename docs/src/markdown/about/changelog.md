@@ -3,6 +3,18 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 4.1.5
+
+-   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as HTML parses the pragma: the white
+    space around the value is skipped and the first token of non-white space is the language, so
+    `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma puts
+    the pragma in error, which sets no language, so such a document is untagged and matches `:lang('')`.
+-   **FIX**: `:lang()` no longer takes the language from a `content-language` `meta` that is not an HTML element,
+    such as one in another namespace in an XHTML document. The namespace of the `meta`'s parent was checked instead
+    of its own.
+-   **FIX**: `:lang()` now finds a `content-language` `meta` in the `head` of an `html` element below the top level
+    element of a fragment. The search stopped at the `html` element and only looked at its own children.
+
 ## 4.1.4
 
 -   **FIX**: Names and values from a document, such as tag names, attribute names, and the values of `dir`, `type`,

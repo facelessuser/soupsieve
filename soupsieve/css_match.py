@@ -95,6 +95,10 @@ RE_SIZE = re.compile(r'[ \t\r\n\f]*\+?(?P<value>[0-9]+)')
 # Subtags are not checked against the registry.
 RE_LANG_RANGE = re.compile(r'(?:[a-zA-Z]{1,8}|\*)(?:-(?:[a-zA-Z0-9]{1,8}|\*))*')
 RE_LANG_TAG = re.compile(r'[a-zA-Z]{1,8}(?:-[a-zA-Z0-9]{1,8})*')
+# The language of a `content-language` pragma, as HTML takes it: the white space before the value is skipped
+# and the first token of non-white space is the language.
+# https://html.spec.whatwg.org/multipage/semantics.html#attr-meta-http-equiv-content-language
+RE_PRAGMA_LANG = re.compile(r'[ \t\r\n\f]*(?P<lang>[^ \t\r\n\f]+)')
 
 MONTHS_30 = (4, 6, 9, 11)  # April, June, September, and November
 FEB = 2
@@ -2027,6 +2031,20 @@ class CSSMatch(_DocumentNav):
         self.lang_match_cache[match_key] = match
         return match
 
+    @staticmethod
+    def parse_pragma_lang(content: str) -> str | None:
+        """
+        Get the language a `content-language` pragma sets, or `None` if it sets none.
+
+        HTML skips the white space before the value and takes the first token of non-white space, so
+        `content=" en "` sets `en`, and the pragma is in error and sets nothing if the value has a comma.
+        """
+
+        if ',' in content:
+            return None
+        m = RE_PRAGMA_LANG.match(content)
+        return m.group('lang') if m is not None else None
+
     def resolve_lang(self, el: bs4.Tag, visited: list[int]) -> str:
         """Resolve the language of an element, which is an empty string if it is unknown."""
 
@@ -2075,22 +2093,19 @@ class CSSMatch(_DocumentNav):
         # This needs no cache of its own: the root is one of the elements visited, so `match_lang()` caches
         # the result for it in `lang_cache`, and later walks stop there before getting here again.
         if found_lang is None and (not self.is_xml or (has_html_namespace and root and root.name == 'html')):
-            # Find head
+            # Find head, descending through an `html` element when the root is not one, as in a fragment
             found = False
             for tag in ('html', 'head'):
-                found = False
                 for child in self.get_tag_children(parent):
                     if self.get_tag(child) == tag and self.is_html_tag(child):
                         found = True
                         parent = child
                         break
-                if found:  # pragma: no cover
-                    break
 
             # Search meta tags
             if found and parent is not None:
                 for child2 in parent:
-                    if isinstance(child2, bs4.Tag) and self.get_tag(child2) == 'meta' and self.is_html_tag(parent):
+                    if isinstance(child2, bs4.Tag) and self.get_tag(child2) == 'meta' and self.is_html_tag(child2):
                         c_lang = False
                         content = None
                         for k, v in self.iter_attributes(child2):
@@ -2102,7 +2117,7 @@ class CSSMatch(_DocumentNav):
                             if self.lower(k) == 'content':
                                 content = v
                             if c_lang and content:
-                                found_lang = content
+                                found_lang = self.parse_pragma_lang(cast(str, content))
                                 break
                     if found_lang is not None:
                         break
