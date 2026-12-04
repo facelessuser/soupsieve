@@ -3,6 +3,15 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 4.1.5
+
+-   **FIX**: A quoted value that ends with an escaped new line, such as `[attr="value\\\n"]`, now drops the line
+    continuation, as CSS does. The `\` was taken for an escaped EOF and became `U+FFFD` with the `\n` left in the
+    value, so the selector matched nothing instead of the value `value`, and `[attr!="value\\\n"]` stopped
+    excluding it. `:lang()` and `:-soup-contains()` read such a value the same way.
+-   **FIX**: A `\` before the `\n` that ends the selector, such as `.class\\\n`, is a syntax error, as a `\n` can
+    only be escaped in a quoted value. It was taken for an escaped EOF as well.
+
 ## 4.1.4
 
 -   **FIX**: Names and values from a document, such as tag names, attribute names, and the values of `dir`, `type`,
