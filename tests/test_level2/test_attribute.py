@@ -166,6 +166,23 @@ class TestAttribute(util.TestCase):
             flags=util.HTML
         )
 
+    def test_attribute_escaped_newline_at_end(self):
+        """Test attribute with an escaped new line that ends the quoted string."""
+
+        self.assert_selector(
+            self.MARKUP,
+            '[id="pre\\\n"]',
+            ["pre"],
+            flags=util.HTML
+        )
+
+        self.assert_selector(
+            self.MARKUP,
+            '[id][id!="pre\\\n"]',
+            ["div", "0", "1", "2", "3", "4", "5", "6"],
+            flags=util.HTML
+        )
+
     def test_attribute_equal_trailing_newline(self):
         """Test attribute value with a trailing newline does not equal the value without it."""
 

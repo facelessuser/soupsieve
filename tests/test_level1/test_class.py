@@ -65,6 +65,11 @@ class TestClass(util.TestCase):
             flags=util.HTML
         )
 
+    def test_type_and_class_backslash_before_trailing_newline(self):
+        """Test type and class with a backslash before a new line that ends the selector."""
+
+        self.assert_raises("span.foo\\\n", SelectorSyntaxError)
+
     def test_malformed_class(self):
         """Test malformed class."""
 

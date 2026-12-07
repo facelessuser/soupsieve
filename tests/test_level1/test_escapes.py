@@ -36,3 +36,12 @@ class TestEscapes(util.TestCase):
         self.assertEqual(css_unescape('\\10FFFF'), '\U0010ffff')
         markup = '<div><p id="1" class="\ufffd">t</p></div>'
         self.assert_selector(markup, '.\\d800', ['1'], flags=util.HTML)
+
+    def test_unescape_backslash_before_trailing_newline(self):
+        """A backslash before a newline that ends an unquoted name is not an escaped EOF."""
+
+        from soupsieve.css_parser import css_unescape
+
+        self.assertEqual(css_unescape('foo\\'), 'foo\ufffd')
+        self.assertEqual(css_unescape('foo\\\n'), 'foo\\\n')
+        self.assertEqual(css_unescape('"foo\\\n"'), 'foo')

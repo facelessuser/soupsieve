@@ -17,6 +17,14 @@ icon: lucide/scroll-text
     of its own.
 -   **FIX**: `:lang()` now finds a `content-language` `meta` in the `head` of an `html` element below the top level
     element of a fragment. The search stopped at the `html` element and only looked at its own children.
+-   **FIX**: A quoted value that ends with an escaped new line, such as `[attr="value\\\n"]`, now drops the line
+    continuation, as CSS does. The `\` was taken for an escaped EOF and became `U+FFFD` with the `\n` left in the
+    value, so the selector matched nothing instead of the value `value`, and `[attr!="value\\\n"]` stopped
+    excluding it. `:lang()` and `:-soup-contains()` read such a value the same way.
+-   **FIX**: A `\` before the `\n` that ends the selector, such as `.class\\\n`, is a syntax error, as a `\n` can
+    only be escaped in a quoted value. It was taken for an escaped EOF as well.
+-   **FIX**: A custom selector name that ends with a new line, escaped or not, such as `:--name\\\n`, is a syntax
+    error. Before, the name was accepted with the new line in it and could never be used.
 
 ## 4.1.4
 

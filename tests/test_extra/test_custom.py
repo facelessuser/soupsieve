@@ -139,6 +139,12 @@ class TestCustomSelectors(util.TestCase):
 
         self.assert_raises('div', sv.SelectorSyntaxError, custom={":--parent.": ":has(> *|*)"})
 
+    def test_bad_custom_trailing_newline(self):
+        """Test that a custom selector name cannot end with a newline, escaped or not."""
+
+        self.assert_raises('div', sv.SelectorSyntaxError, custom={":--parent\\\n": ":has(> *|*)"})
+        self.assert_raises('div', sv.SelectorSyntaxError, custom={":--parent\n": ":has(> *|*)"})
+
     def test_pseudo_class_collision(self):
         """Test that a custom selector cannot match an already existing pseudo-class name."""
 
