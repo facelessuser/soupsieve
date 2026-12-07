@@ -95,8 +95,8 @@ RE_SIZE = re.compile(r'[ \t\r\n\f]*\+?(?P<value>[0-9]+)')
 # Subtags are not checked against the registry.
 RE_LANG_RANGE = re.compile(r'(?:[a-zA-Z]{1,8}|\*)(?:-(?:[a-zA-Z0-9]{1,8}|\*))*')
 RE_LANG_TAG = re.compile(r'[a-zA-Z]{1,8}(?:-[a-zA-Z0-9]{1,8})*')
-# The language of a `content-language` pragma, as HTML takes it: the white space before the value is skipped
-# and the first token of non-white space is the language.
+# The language of a `content-language` pragma, as the HTML specification processes it: the white space before the
+# value is skipped and the first token of non-white space is the language.
 # https://html.spec.whatwg.org/multipage/semantics.html#attr-meta-http-equiv-content-language
 RE_PRAGMA_LANG = re.compile(r'[ \t\r\n\f]*(?P<lang>[^ \t\r\n\f]+)')
 
@@ -2036,8 +2036,8 @@ class CSSMatch(_DocumentNav):
         """
         Get the language a `content-language` pragma sets, or `None` if it sets none.
 
-        HTML skips the white space before the value and takes the first token of non-white space, so
-        `content=" en "` sets `en`, and the pragma is in error and sets nothing if the value has a comma.
+        The HTML specification skips the white space before the value and takes the first token of non-white space,
+        so `content=" en "` sets `en`, and the pragma is in error and sets nothing if the value has a comma.
         """
 
         if ',' in content:

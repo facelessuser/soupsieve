@@ -5,10 +5,11 @@ icon: lucide/scroll-text
 
 ## 4.1.5
 
--   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as HTML parses the pragma: the white
-    space around the value is skipped and the first token of non-white space is the language, so
-    `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma puts
-    the pragma in error, which sets no language, so such a document is untagged and matches `:lang('')`.
+-   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as the HTML specification processes
+    the pragma: the white space before the value is skipped and the first token of non-white space is the language,
+    so `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma, or
+    with only white space, sets no language, so the document is untagged and matches `:lang('')` unless another
+    `content-language` `meta` sets one. Browsers do not agree on these values, so the specification is followed.
 -   **FIX**: `:lang()` no longer takes the language from a `content-language` `meta` that is not an HTML element,
     such as one in another namespace in an XHTML document. The namespace of the `meta`'s parent was checked instead
     of its own.
