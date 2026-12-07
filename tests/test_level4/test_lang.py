@@ -345,6 +345,36 @@ class TestLang(util.TestCase):
         self.assert_selector(markup, "p:lang(en)", [], flags=util.HTML)
         self.assert_selector(markup, "p:lang('')", ['1'], flags=util.HTML)
 
+    def test_language_in_header_last_wins(self):
+        """Test that the last `content-language` `meta` that sets a language wins."""
+
+        markup = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+        {}
+        </head>
+        <body>
+        <p id="1"></p>
+        </body>
+        """
+
+        def meta(content):
+            return f'<meta http-equiv="content-language" content="{content}">'
+
+        # A later pragma replaces the language of an earlier one.
+        self.assert_selector(markup.format(meta('de') + meta('en')), "p:lang(en)", ['1'], flags=util.HTML)
+        self.assert_selector(markup.format(meta('de') + meta('en')), "p:lang(de)", [], flags=util.HTML)
+
+        # A later pragma that sets no language leaves the language of an earlier one.
+        for content in ('en, fr', ' \t '):
+            self.assert_selector(markup.format(meta('de') + meta(content)), "p:lang(de)", ['1'], flags=util.HTML)
+            self.assert_selector(markup.format(meta(content) + meta('de')), "p:lang(de)", ['1'], flags=util.HTML)
+
+        # A `meta` that is not a `content-language` pragma changes nothing.
+        other = '<meta http-equiv="refresh" content="fr">'
+        self.assert_selector(markup.format(meta('de') + other), "p:lang(de)", ['1'], flags=util.HTML)
+
     def test_language_in_header_of_nested_html(self):
         """Test that the header is found in the `head` of an `html` element below the top level element."""
 

@@ -10,6 +10,8 @@ icon: lucide/scroll-text
     so `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma, or
     with only white space, sets no language, so the document is untagged and matches `:lang('')` unless another
     `content-language` `meta` sets one. Browsers do not agree on these values, so the specification is followed.
+-   **FIX**: `:lang()` now takes the language from the last `content-language` `meta` in the `head` that sets one,
+    as the HTML specification does, instead of the first.
 -   **FIX**: `:lang()` no longer takes the language from a `content-language` `meta` that is not an HTML element,
     such as one in another namespace in an XHTML document. The namespace of the `meta`'s parent was checked instead
     of its own.

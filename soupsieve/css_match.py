@@ -2102,9 +2102,11 @@ class CSSMatch(_DocumentNav):
                         parent = child
                         break
 
-            # Search meta tags
+            # Search meta tags. Each pragma sets the language in turn, so the last one that sets a language wins,
+            # and one that sets none, such as a value with a comma, leaves the language an earlier one set.
+            # Search from the end, so the search can stop at the first one that sets a language.
             if found and parent is not None:
-                for child2 in parent:
+                for child2 in reversed(parent.contents):
                     if isinstance(child2, bs4.Tag) and self.get_tag(child2) == 'meta' and self.is_html_tag(child2):
                         c_lang = False
                         content = None
