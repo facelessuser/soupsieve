@@ -11,6 +11,8 @@ icon: lucide/scroll-text
     excluding it. `:lang()` and `:-soup-contains()` read such a value the same way.
 -   **FIX**: A `\` before the `\n` that ends the selector, such as `.class\\\n`, is a syntax error, as a `\n` can
     only be escaped in a quoted value. It was taken for an escaped EOF as well.
+-   **FIX**: A custom selector name that ends with a new line, escaped or not, such as `:--name\\\n`, is a syntax
+    error. Before, the name was accepted with the new line in it and could never be used.
 
 ## 4.1.4
 
