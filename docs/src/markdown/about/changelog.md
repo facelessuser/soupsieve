@@ -5,6 +5,18 @@ icon: lucide/scroll-text
 
 ## 4.1.5
 
+-   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as the HTML specification processes
+    the pragma: the white space before the value is skipped and the first token of non-white space is the language,
+    so `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma, or
+    with only white space, sets no language, so the document is untagged and matches `:lang('')` unless another
+    `content-language` `meta` sets one. Browsers do not agree on these values, so the specification is followed.
+-   **FIX**: `:lang()` now takes the language from the last `content-language` `meta` in the `head` that sets one,
+    as the HTML specification does, instead of the first.
+-   **FIX**: `:lang()` no longer takes the language from a `content-language` `meta` that is not an HTML element,
+    such as one in another namespace in an XHTML document. The namespace of the `meta`'s parent was checked instead
+    of its own.
+-   **FIX**: `:lang()` now finds a `content-language` `meta` in the `head` of an `html` element below the top level
+    element of a fragment. The search stopped at the `html` element and only looked at its own children.
 -   **FIX**: A quoted value that ends with an escaped new line, such as `[attr="value\\\n"]`, now drops the line
     continuation, as CSS does. The `\` was taken for an escaped EOF and became `U+FFFD` with the `\n` left in the
     value, so the selector matched nothing instead of the value `value`, and `[attr!="value\\\n"]` stopped
