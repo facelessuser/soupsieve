@@ -25,6 +25,10 @@ icon: lucide/scroll-text
     only be escaped in a quoted value. It was taken for an escaped EOF as well.
 -   **FIX**: A custom selector name that ends with a new line, escaped or not, such as `:--name\\\n`, is a syntax
     error. Before, the name was accepted with the new line in it and could never be used.
+-   **FIX**: In `:nth-child(an+b of S)` and `:nth-last-child(an+b of S)`, a comment can now separate `of` from the
+    `an+b` and from `S`, as white space can, so `:nth-child(odd/**/of p)` is accepted. `S` also no longer needs white
+    space before it when it starts with a symbol, such as `.`, `#`, `[`, `:`, or `*`, so `:nth-child(odd of.class)` is
+    accepted, as in browsers. Both raised a `SelectorSyntaxError` before.
 
 ## 4.1.4
 
