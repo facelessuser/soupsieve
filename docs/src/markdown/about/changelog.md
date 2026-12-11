@@ -25,6 +25,10 @@ icon: lucide/scroll-text
     only be escaped in a quoted value. It was taken for an escaped EOF as well.
 -   **FIX**: A custom selector name that ends with a new line, escaped or not, such as `:--name\\\n`, is a syntax
     error. Before, the name was accepted with the new line in it and could never be used.
+-   **FIX**: `:checked` and `:indeterminate` no longer count a `button` in a radio button group, which HTML only
+    puts `input` elements in. A `button` with `type="radio"`, a `name`, and a `checked` attribute took the place
+    of the radio button left checked in the group of that name, so the `input` that is checked stopped matching
+    `:checked`, and a group with no checked radio button stopped matching `:indeterminate`.
 
 ## 4.1.4
 

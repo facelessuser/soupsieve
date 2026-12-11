@@ -21,6 +21,19 @@ class TestIndeterminateGroups(util.TestCase):
             flags=util.PYHTML | util.NOCACHE
         )
 
+    def test_only_inputs(self):
+        """Test that a `button` with the name and type of a radio button does not fill a group."""
+
+        self.assert_selector(
+            """
+            <button id="1" type="radio" name="a" checked></button>
+            <input id="2" type="radio" name="a">
+            """,
+            ":indeterminate",
+            ['2'],
+            flags=util.HTML | util.NOCACHE
+        )
+
     def test_detached(self):
         """Test that a detached radio button is its own group."""
 
