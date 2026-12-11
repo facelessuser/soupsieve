@@ -183,6 +183,35 @@ class TestAttribute(util.TestCase):
             flags=util.HTML
         )
 
+    def test_attribute_hex_escape_followed_by_newline(self):
+        """Test a hex escape followed by a new line in a quoted attribute value."""
+
+        for selector in (
+            '[id="\\70\nre"]',
+            "[id='\\70\r\nre']",
+            '[id="\\70\rre"]',
+            '[id="\\70\fre"]',
+            '[id="\\000070\nre"]',
+            '[id="\\70\n\\72\ne"]',
+            '[id="pr\\65\n"]',
+            '[id="pr\\65\r\n"]',
+            '[id="p\\72\ne"]'
+        ):
+            self.assert_selector(self.MARKUP, selector, ["pre"], flags=util.HTML)
+
+        markup = '<p id="Jab"></p>'
+        self.assert_selector(markup, '[id="\\4A\nab"]', ["Jab"], flags=util.HTML)
+        self.assert_selector(markup, "[id='\\4A\r\nab']", ["Jab"], flags=util.HTML)
+
+        # Only a single white space character is consumed after a hex escape.
+        for bad in (
+            '[id="\\70 \nre"]',
+            '[id="\\70\n\nre"]',
+            '[id="\\70\r\n\nre"]',
+            '[id="\\000070r\ne"]'
+        ):
+            self.assert_raises(bad, SelectorSyntaxError)
+
     def test_attribute_equal_trailing_newline(self):
         """Test attribute value with a trailing newline does not equal the value without it."""
 

@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.5
 
+-   **FIX**: Quoted values in attribute selectors, `:lang()`, and `:-soup-contains()` now accept a hex escape
+    followed by a new line, such as `[id="\61\nb"]`, consuming the single trailing new line as CSS Syntax requires.
+-   **FIX**: Uppercase hex escapes followed by white space in unquoted `:lang()` and `:-soup-contains()` values,
+    such as `:lang(\4A a)`, are no longer split into separate values.
 -   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as the HTML specification processes
     the pragma: the white space before the value is skipped and the first token of non-white space is the language,
     so `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma, or

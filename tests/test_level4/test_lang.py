@@ -839,3 +839,18 @@ class TestLang(util.TestCase):
 
         self.assert_selector(markup, "[id]:lang('')", ['5'], flags=util.XML)
         self.assert_selector(markup, "[id]:lang('*')", ['4'], flags=util.XML)
+
+    def test_language_hex_escapes(self):
+        """Test uppercase hex escapes and hex escapes followed by a new line in `:lang()`."""
+
+        markup = """
+        <p id="1" lang="ja"></p>
+        <p id="2" lang="a"></p>
+        <p id="3" lang="en"></p>
+        """
+
+        # An uppercase hex escape followed by white space stays part of one identifier instead of splitting.
+        self.assert_selector(markup, 'p:lang(\\4A a)', ['1'], flags=util.HTML)
+        self.assert_selector(markup, 'p:lang(\\4A\na)', ['1'], flags=util.HTML)
+        self.assert_selector(markup, 'p:lang("\\4A\na")', ['1'], flags=util.HTML)
+        self.assert_selector(markup, "p:lang('\\65\r\nn')", ['3'], flags=util.HTML)
