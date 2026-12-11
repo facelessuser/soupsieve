@@ -130,6 +130,23 @@ class TestChecked(util.TestCase):
             flags=util.HTML
         )
 
+    def test_radio_group_only_inputs(self):
+        """Test that a `button` with the name and type of a radio button is not in the group."""
+
+        markup = """
+        <body>
+        <input type="radio" name="a" id="1" checked>
+        <button type="radio" name="a" id="2" checked></button>
+        </body>
+        """
+
+        self.assert_selector(
+            markup,
+            ":checked",
+            ['1'],
+            flags=util.HTML | util.NOCACHE
+        )
+
     def test_radio_group_form_attribute(self):
         """Test that the `form` attribute decides which form a radio button belongs to."""
 

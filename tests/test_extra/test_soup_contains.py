@@ -67,6 +67,23 @@ class TestSoupContains(util.TestCase):
             flags=util.HTML
         )
 
+    def test_contains_hex_escapes(self):
+        """Test uppercase hex escapes and hex escapes followed by a new line in `:-soup-contains()`."""
+
+        markup = """
+        <body>
+        <p id="1">Jab</p>
+        <p id="2">J</p>
+        <p id="3">ab</p>
+        </body>
+        """
+
+        # An uppercase hex escape followed by white space stays part of one value instead of splitting.
+        self.assert_selector(markup, 'p:-soup-contains(\\4A ab)', ['1'], flags=util.HTML)
+        self.assert_selector(markup, 'p:-soup-contains(\\4A\nab)', ['1'], flags=util.HTML)
+        self.assert_selector(markup, 'p:-soup-contains("\\4A\nab")', ['1'], flags=util.HTML)
+        self.assert_selector(markup, "p:-soup-contains('\\4a\r\nab')", ['1'], flags=util.HTML)
+
     def test_contains_list(self):
         """Test contains list."""
 

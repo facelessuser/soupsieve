@@ -149,7 +149,7 @@ WSC = fr'(?:{WS}|{COMMENTS})'
 # CSS escapes. A backslash is only an escape at the end of the selector, so the end is matched with `\Z`
 # and not `$`, which Python also matches right before a newline that ends the selector.
 CSS_ESCAPES = fr'(?:\\(?:[a-f0-9]{{1,6}}+{WS}?+|[^\r\n\f]|\Z))'
-CSS_STRING_ESCAPES = fr'(?:\\(?:[a-f0-9]{{1,6}}+{WS}?+|{NEWLINE}|[^\r\n\f]|$))'
+CSS_STRING_ESCAPES = fr'(?:\\(?:[a-f0-9]{{1,6}}+{WS}?+|{NEWLINE}|[^\r\n\f]))'
 # CSS identifier code points (browsers treat all non-ASCII code points as identifier code points)
 IDENT_START = r'[A-Za-z_\x80-\U0010ffff]'
 IDENT_CHAR = r'[-0-9A-Za-z_\x80-\U0010ffff]'
@@ -162,8 +162,8 @@ IDENTIFIER = fr'''
 NTH = fr'[-+]?+(?:[0-9]++n?+|n)(?:(?<=n){WSC}*+[-+]{WSC}*+[0-9]++)?+'
 # Value: quoted string or identifier
 VALUE = fr'''
-(?:"(?:\\(?:{NEWLINE}|[^\r\n\f])|[^\\"\r\n\f])*+"|
-'(?:\\(?:{NEWLINE}|[^\r\n\f])|[^\\'\r\n\f])*+'|
+(?:"(?:{CSS_STRING_ESCAPES}|[^\\"\r\n\f])*+"|
+'(?:{CSS_STRING_ESCAPES}|[^\\'\r\n\f])*+'|
 {IDENTIFIER})
 '''
 # Attribute value comparison. `!=` is handled special as it is non-standard.
@@ -222,7 +222,7 @@ RE_CSS_STR_ESC = re.compile(fr'(?:(\\[a-f0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\\\Z
 # Pattern to break up `nth` specifiers
 RE_NTH = re.compile(fr'(?P<s1>[-+])?+(?P<a>[0-9]++n?+|n)(?:(?<=n){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+', re.I)
 # Pattern to iterate multiple values.
-RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.X)
+RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.I | re.X)
 # Whitespace checks
 RE_WS = re.compile(WS)
 RE_CUSTOM = re.compile(fr'^{PAT_PSEUDO_CLASS_CUSTOM}\Z', re.X)

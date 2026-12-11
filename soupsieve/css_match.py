@@ -1863,13 +1863,15 @@ class CSSMatch(_DocumentNav):
 
             # Controls are in tree order, so the first submit button of a form is its default button,
             # and the last radio button with `checked` in a radio button group is the one left checked.
+            # Only an `input` is a radio button, so a `button` with the same name and type is not in a group.
             radio_name = cast(str, self.get_attribute_by_name(el, 'name', ''))
             if form is not None and self.is_submit_button(el):
                 forms.defaults.setdefault(id(form), el)
             elif (
                 radio_name and
                 self.get_attribute_by_name(el, 'checked') is not None and
-                self.get_attribute_keyword(el, 'type') == 'radio'
+                self.get_attribute_keyword(el, 'type') == 'radio' and
+                self.get_tag(el) == 'input'
             ):
                 forms.checked[(id(form), radio_name)] = el
 

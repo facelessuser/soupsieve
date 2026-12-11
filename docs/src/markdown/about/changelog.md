@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.5
 
+-   **FIX**: Quoted values in attribute selectors, `:lang()`, and `:-soup-contains()` now accept a hex escape
+    followed by a new line, such as `[id="\61\nb"]`, consuming the single trailing new line as CSS Syntax requires.
+-   **FIX**: Uppercase hex escapes followed by white space in unquoted `:lang()` and `:-soup-contains()` values,
+    such as `:lang(\4A a)`, are no longer split into separate values.
 -   **FIX**: `:lang()` now takes the language of a `content-language` `meta` as the HTML specification processes
     the pragma: the white space before the value is skipped and the first token of non-white space is the language,
     so `content=" en-US "` sets `en-US` instead of an ill-formed tag that matched nothing. A value with a comma, or
@@ -29,6 +33,10 @@ icon: lucide/scroll-text
     `an+b` and from `S`, as white space can, so `:nth-child(odd/**/of p)` is accepted. `S` also no longer needs white
     space before it when it starts with a symbol, such as `.`, `#`, `[`, `:`, or `*`, so `:nth-child(odd of.class)` is
     accepted, as in browsers. Both raised a `SelectorSyntaxError` before.
+-   **FIX**: `:checked` and `:indeterminate` no longer count a `button` in a radio button group, which HTML only
+    puts `input` elements in. A `button` with `type="radio"`, a `name`, and a `checked` attribute took the place
+    of the radio button left checked in the group of that name, so the `input` that is checked stopped matching
+    `:checked`, and a group with no checked radio button stopped matching `:indeterminate`.
 
 ## 4.1.4
 
