@@ -2168,13 +2168,15 @@ class CSSMatch(_DocumentNav):
                 if direction not in (None, 0):
                     return direction
 
-                # If `input[type=telephone]` and no direction is assigned, assume left to right.
+                # An `input` of type `tel` is left to right. A direction of its own was returned above, so
+                # here it has none, and inherits nothing, or it has `dir="auto"`, whose first step in the
+                # HTML specification is left to right for such an input, before its value is looked at.
                 name = self.get_tag(el)
                 is_input = name == 'input'
                 is_textarea = name == 'textarea'
                 is_bdi = name == 'bdi'
                 itype = self.get_attribute_keyword(el, 'type') if is_input else ''
-                if is_input and itype == 'tel' and direction is None:
+                if is_input and itype == 'tel':
                     return ct.SEL_DIR_LTR
 
                 # Auto handling for inputs whose value is used

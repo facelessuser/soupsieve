@@ -64,6 +64,9 @@ icon: lucide/scroll-text
     puts `input` elements in. A `button` with `type="radio"`, a `name`, and a `checked` attribute took the place
     of the radio button left checked in the group of that name, so the `input` that is checked stopped matching
     `:checked`, and a group with no checked radio button stopped matching `:indeterminate`.
+-   **FIX**: `:dir()` now resolves an `input` of type `tel` with `dir="auto"` as left to right, which is the
+    first step of the HTML specification's auto directionality for such an input. The direction was taken from
+    the value instead, so a telephone number written with right to left characters matched `:dir(rtl)`.
 
 ## 4.1.4
 

@@ -109,6 +109,38 @@ class TestDir(util.TestCase):
             flags=util.HTML5
         )
 
+    def test_dir_on_tel_input(self):
+        """Test that an `input` of type `tel` is left to right whatever its `dir` and value."""
+
+        markup = """
+        <html id="0">
+        <head></head>
+        <body>
+        <div id="1" dir="rtl">
+        <input id="2" type="tel" dir="auto" value="עִבְרִית">
+        <input id="3" type="TEL" dir="AUTO" value="עִבְרִית">
+        <input id="4" type="tel" value="עִבְרִית">
+        <input id="5" type="tel" dir="rtl" value="עִבְרִית">
+        <input id="6" type="text" dir="auto" value="עִבְרִית">
+        </div>
+        </body>
+        </html>
+        """
+
+        self.assert_selector(
+            markup,
+            "input:dir(ltr)",
+            ['2', '3', '4'],
+            flags=util.HTML
+        )
+
+        self.assert_selector(
+            markup,
+            "input:dir(rtl)",
+            ['5', '6'],
+            flags=util.HTML
+        )
+
     def test_dir_on_input_unknown_type(self):
         """Test that `dir="auto"` uses the value of an `input` with an unknown `type`."""
 
