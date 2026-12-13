@@ -2359,7 +2359,9 @@ class CSSMatch(_DocumentNav):
             return value == ''
 
         # This is checked for every element before the rest of the pattern, so only get the text of a `textarea`.
-        return name == 'textarea' and self.get_text(el) in ('', '\n')
+        # The value of a `textarea` is its child text content, which does not include the text of child elements.
+        # XHTML can nest a `textarea`, so getting the text of all descendants would also take quadratic time.
+        return name == 'textarea' and ''.join(self.get_own_text(el)) in ('', '\n')
 
     def match_editable(self, el: bs4.Tag) -> bool:
         """

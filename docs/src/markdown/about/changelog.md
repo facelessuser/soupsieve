@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: Fix `:placeholder-shown` taking quadratic time with nested `textarea` elements, which can be found in XHTML
+    documents and in HTML documents parsed with `html.parser` on older Python versions. Only the text directly under a
+    `textarea` is now checked, as the HTML specification does, and the text of any child elements is ignored.
 -   **FIX**: The `ignore` and `max_selectors` arguments are no longer silently ignored when a compiled pattern is
     passed to `compile()` (or to `select()` and the other functions that compile for you). They now raise a
     `ValueError`, as `flags`, `namespaces`, and `custom` already did, so a disallowed pseudo-class or a selector
