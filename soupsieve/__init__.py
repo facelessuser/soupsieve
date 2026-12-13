@@ -71,13 +71,19 @@ def compile(  # noqa: A001
     if max_selectors is None:
         max_selectors = cp.SELECTOR_LIMIT
 
+    if ignore is not None:
+        ignore = tuple(i.lower() for i in ignore)
+
     return cp._cached_css_compile(
         pattern,
         ct.Namespaces(namespaces) if namespaces is not None else namespaces,
         ct.CustomSelectors(
-            cast('dict[str, str | ct.SelectorList]', custom), max_selectors=max_selectors
+            cast('dict[str, str | ct.SelectorList]', custom),
+            max_selectors=max_selectors,
+            ignore=ignore,
+            flags=flags
         ) if custom is not None and not isinstance(custom, ct.CustomSelectors) else custom,
-        tuple(i.lower() for i in ignore) if ignore is not None else ignore,
+        ignore,
         flags,
         max_selectors
     )

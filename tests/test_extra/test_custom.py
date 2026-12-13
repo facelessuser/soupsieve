@@ -240,3 +240,67 @@ class TestCustomSelectors(util.TestCase):
             ':--foo bar'
         ):
             self.assert_raises('div', sv.SelectorSyntaxError, custom={bad_name: 'div'})
+
+    def test_custom_ignore(self):
+        """Test that `ignore` applies to custom selectors that are compiled along with the pattern."""
+
+        custom = {':--parent': ':has(> *)', ':--parent-paragraph': 'p:--parent'}
+
+        for selector in (':--parent', ':--parent-paragraph', 'p:not(:--parent)'):
+            with self.subTest(selector=selector):
+                sv.compile(selector, custom=custom)
+                with self.assertRaises(sv.SelectorSyntaxError):
+                    sv.compile(selector, custom=custom, ignore=[':has'])
+
+        # Custom selectors are compiled up front, so it does not matter if they are used.
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile('p', custom=custom, ignore=[':has'])
+
+        sv.compile(':--parent', custom=custom, ignore=[':is'])
+
+    def test_custom_ignore_iterator(self):
+        """Test that an iterator of ignored names applies to every custom selector and the pattern."""
+
+        custom = {':--a': 'a', ':--b': 'b:has(> a)'}
+
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile('p', custom=custom, ignore=iter([':has']))
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.CustomSelectors(custom, ignore=iter([':has']))
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile(':has(a)', custom={':--a': 'a'}, ignore=iter([':has']))
+
+    def test_precompiled_custom_ignore(self):
+        """Test that precompiled custom selectors use their own `ignore`, and not the one of the pattern."""
+
+        custom = {':--parent': ':has(> *)'}
+
+        for name in (':has', ':HAS', r':h\61 s'):
+            with self.subTest(name=name), self.assertRaises(sv.SelectorSyntaxError):
+                sv.CustomSelectors(custom, ignore=[name])
+
+        # What is already compiled is used as it is, but the pattern is still checked.
+        compiled = sv.CustomSelectors(custom)
+        sv.compile(':--parent', custom=compiled, ignore=[':has'])
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile(':--parent:has(a)', custom=compiled, ignore=[':has'])
+
+    def test_custom_flags(self):
+        """Test that `flags` apply to custom selectors when they are compiled."""
+
+        custom = {':--nested': 'div:has(> p:has(> span))'}
+
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.compile(':--nested', custom=custom)
+        with self.assertRaises(sv.SelectorSyntaxError):
+            sv.CustomSelectors(custom)
+
+        compiled = sv.CustomSelectors(custom, flags=sv.NOSTRICT)
+        soup = self.soup('<div id="1"><p><span></span></p></div><div id="2"><p></p></div>', 'html.parser')
+        for kwargs in (
+            {'custom': custom, 'flags': sv.NOSTRICT},
+            {'custom': compiled},
+            {'custom': compiled, 'flags': sv.NOSTRICT}
+        ):
+            with self.subTest(kwargs=kwargs):
+                self.assertEqual([el['id'] for el in sv.select(':--nested', soup, **kwargs)], ['1'])

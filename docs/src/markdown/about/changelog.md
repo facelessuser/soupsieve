@@ -22,6 +22,11 @@ icon: lucide/scroll-text
 -   **FIX**: `css_unescape()` no longer treats a CSS comment immediately after a hex escape (such as `\61/*comment*/`)
     as trailing white space, avoiding a `ValueError` in `int()` when unquoted names are passed to `css_unescape()` or
     `ignore`.
+-   **FIX**: `ignore` and `flags` now also apply to custom selectors that are passed as a normal dictionary, as
+    `max_selectors` already did. Previously, a custom selector could use a pseudo-class that was in `ignore`, and one
+    that required `NOSTRICT` was rejected even if the flag was given. Custom selectors precompiled with
+    `CustomSelectors` are still used as they are.
+-   **FIX**: `CustomSelectors` now accepts `ignore` and `flags`, which apply to the selectors it compiles.
 
 ## 4.1.5
 
