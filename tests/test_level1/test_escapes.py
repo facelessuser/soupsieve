@@ -46,6 +46,51 @@ class TestEscapes(util.TestCase):
         self.assertEqual(css_unescape('foo\\\n'), 'foo\\\n')
         self.assertEqual(css_unescape('"foo\\\n"'), 'foo')
 
+    def test_uppercase_hex_escape_before_space(self):
+        """The space after an uppercase hex escape belongs to the escape in every kind of token."""
+
+        import soupsieve as sv
+
+        markup = '<div><p id="Jx" class="Jx" lang="en" dir="ltr">Jx</p></div>'
+        for selector in (
+            r'p.\4A x',
+            r'p#\4A x',
+            r'\50 ',
+            r'p[\4C ang]',
+            r'p[class=\4A x]',
+            r'p[class="\4A x"]',
+            r'p:-soup-contains(\4A x)',
+            r'p:-soup-contains("\4A x")',
+            r'p:lang(e\4E )',
+            r'p:dir(\4C tr)',
+            r'p:\4E th-child(1)',
+            r'p:\4E th-of-type(1)',
+            r'p:\4E ot(div)',
+            r'p:--\4A x'
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(markup, selector, ['Jx'], custom={':--jx': 'p'}, flags=util.HTML)
+
+        # The name is also resolved when checking disallowed selectors
+        with self.assertRaisesRegex(sv.SelectorSyntaxError, 'disallowed'):
+            sv.compile(r'p:\4E ot(div)', ignore=[':not'])
+
+    def test_uppercase_nth(self):
+        """The `nth` syntax is not case sensitive."""
+
+        markup = '<div><p id="1"></p><p id="2"></p><p id="3"></p></div>'
+        for selector, ids in (
+            ('p:nth-child(2N+1)', ['1', '3']),
+            ('p:nth-child(N+2)', ['2', '3']),
+            ('p:nth-child(EVEN)', ['2']),
+            ('p:nth-child(Odd)', ['1', '3']),
+            ('p:nth-child(2 OF p)', ['2']),
+            ('p:nth-of-type(2N)', ['2']),
+            ('p:nth-of-type(ODD)', ['1', '3'])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(markup, selector, ids, flags=util.HTML)
+
     def test_unescape_hex_before_comment(self):
         """A hex escape only consumes a single trailing whitespace character, never a CSS comment."""
 

@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: The case flag of an attribute selector must now be an ASCII `i` or `s`, in either case. `ſ` (`U+017F`),
+    `İ` (`U+0130`), and `ı` (`U+0131`) were accepted as well, as in `[attr="value" ſ]`, due to Unicode case folding.
+    They now raise a `SelectorSyntaxError`.
+-   **FIX**: All at-rules, such as `@media` and `@font-face`, now raise `NotImplementedError` as intended.
 -   **FIX**: `CustomSelectors` now replaces null characters with `U+FFFD` and validates custom pseudo-class names before
     resolving CSS escapes, using the same case-insensitive matching as the selector parser. Valid escaped names such as
     `:--foo\.bar`, `:--foo\20 bar`, and names built with `escape()` are now accepted, while invalid names such as

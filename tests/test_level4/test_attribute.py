@@ -143,3 +143,18 @@ def test_explicit_i_handles_newlines(parser, operator):
     """Keep matching across and around newlines."""
     soup = bs4.BeautifulSoup('<root><a id="match" data-x="prefix&#10;S"></a></root>', parser)
     assert [node['id'] for node in soupsieve.select(f'[data-x{operator}"s" i]', soup)] == ['match']
+
+
+@pytest.mark.parametrize('flag', ['i', 'I', 's', 'S'])
+def test_case_flag_is_ascii_case_insensitive(flag):
+    """Accept the case flag in either ASCII case."""
+    soup = bs4.BeautifulSoup('<root><a id="upper" data-x="B"></a><a id="lower" data-x="b"></a></root>', 'html.parser')
+    expected = ['upper', 'lower'] if flag in 'iI' else ['lower']
+    assert [node['id'] for node in soupsieve.select(f'[data-x="b" {flag}]', soup)] == expected
+
+
+@pytest.mark.parametrize('flag', ['\u017f', '\u0130', '\u0131'])
+def test_case_flag_rejects_unicode_lookalikes(flag):
+    """Reject non-ASCII characters that Unicode case folding equates with `s` or `i`."""
+    with pytest.raises(soupsieve.SelectorSyntaxError):
+        soupsieve.compile(f'[data-x="b" {flag}]')
