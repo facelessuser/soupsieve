@@ -79,6 +79,7 @@ performant
 postfix
 pragma
 pre
+precompiled
 prerelease
 prereleases
 pytest
