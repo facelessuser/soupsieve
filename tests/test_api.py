@@ -24,8 +24,22 @@ class TestSoupSieve(util.TestCase):
             sv.compile(pattern, ignore=[':has'])
         with self.assertRaises(ValueError):
             sv.compile(pattern, max_selectors=1)
-        # The default limit is not an attempt to change it.
-        self.assertIs(sv.compile(pattern, max_selectors=8192), pattern)
+        # Explicitly setting the limit is rejected, even if it happens to be the default.
+        with self.assertRaises(ValueError):
+            sv.compile(pattern, max_selectors=8192)
+        # `None` is the same as not setting them.
+        self.assertIs(sv.compile(pattern, ignore=None, max_selectors=None), pattern)
+
+    def test_max_selectors_default(self):
+        """Test that not setting `max_selectors` uses the default limit, and shares its cached pattern."""
+
+        sv.purge()
+        pattern = sv.compile('p, a')
+        self.assertIs(sv.compile('p, a', max_selectors=None), pattern)
+        self.assertIs(sv.compile('p, a', max_selectors=8192), pattern)
+
+        with self.assertRaises(ValueError):
+            sv.compile(','.join(['a'] * 8193), max_selectors=None)
 
     def test_ignore_escaped_and_cased_names(self):
         """Test that an ignored pseudo-class can't be used by writing its name with escapes or another case."""
