@@ -158,6 +158,9 @@ IDENTIFIER = fr'''
 (?:(?:--|-?+(?:{IDENT_START}|{CSS_ESCAPES}))
 (?:{IDENT_CHAR}|{CSS_ESCAPES})*+)
 '''
+# A dash, literal or escaped. A hex escape shorter than six digits can't be followed by another hex digit,
+# as that digit would be part of the escape.
+DASH = fr'(?:-|\\(?:-|(?:00002[dD]|0{{0,3}}2[dD](?![a-fA-F0-9])){WS}?+))'
 # `nth` content
 NTH = fr'[-+]?+(?:[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+[-+]{WSC}*+[0-9]++)?+'
 # `nth` keywords: `even` and `odd`
@@ -184,8 +187,9 @@ PAT_ATTR = fr'\[{WSC}*+(?P<attr_ns>(?:{IDENTIFIER}|\*)?+\|(?!=))?+(?P<attr_name>
 PAT_PSEUDO_CLASS = fr'(?P<name>:{IDENTIFIER})(?P<open>\({WSC}*+)?+'
 # Pseudo class special patterns. Matches `:pseudo-class(` for special case pseudo classes.
 PAT_PSEUDO_CLASS_SPECIAL = fr'(?P<name>:{IDENTIFIER})(?P<open>\({WSC}*+)'
-# Custom pseudo class (`:--custom-pseudo`)
-PAT_PSEUDO_CLASS_CUSTOM = fr'(?P<name>:(?=--){IDENTIFIER})'
+# Custom pseudo class (`:--custom-pseudo`). The name is any identifier that starts with two dashes, escaped or not.
+# https://drafts.csswg.org/css-extensions-1/#typedef-extension-name
+PAT_PSEUDO_CLASS_CUSTOM = fr'(?P<name>:(?={DASH}{{2}}){IDENTIFIER})'
 # Nesting ampersand selector. Matches `&`
 PAT_AMP = r'&'
 # Closing pseudo group (`)`)

@@ -179,6 +179,29 @@ class TestCustomSelectors(util.TestCase):
         # Collisions across different escape forms for the same name are still detected.
         self.assert_raises('div', KeyError, custom={r':--foo\.bar': 'h1', r':--FOO\2e bar': 'h2'})
 
+    def test_custom_escaped_dashes(self):
+        """Test that the leading dashes may be escaped, both when defining and when using a custom selector."""
+
+        names = (
+            ':--foo',
+            r':-\-foo',
+            r':\--foo',
+            r':\-\-foo',
+            r':\2d -foo',
+            r':\2D\2D foo',
+            r':-\2d foo',
+            r':\02d -foo',
+            r':\00002d-foo',
+            r':\00002d\00002Dfoo',
+            ':\\2d\r\n-foo'
+        )
+        for name in names:
+            with self.subTest(name=name):
+                self.assert_selector(self.MARKUP, ':--foo', ['1', '2'], custom={name: 'h1, h2'}, flags=util.HTML)
+                self.assert_selector(self.MARKUP, name, ['1', '2'], custom={':--foo': 'h1, h2'}, flags=util.HTML)
+                if name != ':--foo':
+                    self.assert_raises('div', KeyError, custom={':--foo': 'h1', name: 'h2'})
+
     def test_custom_null_preprocessing(self):
         """Test that null characters in custom selector names are replaced with `U+FFFD`, matching selector parsing."""
 
@@ -206,8 +229,10 @@ class TestCustomSelectors(util.TestCase):
 
         for bad_name in (
             r':--foo\5c .',
-            r':\2d -foo',
-            r':-\-foo',
+            r':\2d foo',
+            r':-\2dfoo',
+            r':\2da-foo',
+            r':\-foo',
             r'\3a --foo',
             '":--foo"',
             "':--fooX",
