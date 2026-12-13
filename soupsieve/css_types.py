@@ -464,13 +464,28 @@ class Namespaces(ImmutableDict[str, str]):
 class CustomSelectors(ImmutableDict[str, SelectorList]):
     """Custom selectors."""
 
-    def __init__(self, arg: Mapping[str, str | SelectorList], max_selectors: int | None = None) -> None:
-        """Initialize."""
+    def __init__(
+        self,
+        arg: Mapping[str, str | SelectorList],
+        max_selectors: int | None = None,
+        *,
+        ignore: Iterable[str] | None = None,
+        flags: int = 0
+    ) -> None:
+        """
+        Initialize.
+
+        The options only apply to the selectors compiled here. Values that are already compiled are used as they are.
+        """
 
         from . import css_parser as cp
 
         if max_selectors is None:
             max_selectors = cp.SELECTOR_LIMIT
+
+        # Every selector needs the names, but an iterator can only be read once.
+        if ignore is not None:
+            ignore = tuple(ignore)
 
         self._d = {}
         for k, v in arg.items():
@@ -485,7 +500,13 @@ class CustomSelectors(ImmutableDict[str, SelectorList]):
                 raise KeyError(f'Custom selector {k} was defined twice')
             # Compile value
             if isinstance(v, str):
-                v = cp.CSSParser(v, max_selectors=max_selectors, custom=self._d).process_selectors(flags=cp.FLG_PSEUDO)
+                v = cp.CSSParser(
+                    v,
+                    custom=self._d,
+                    ignore=ignore,
+                    flags=flags,
+                    max_selectors=max_selectors
+                ).process_selectors(flags=cp.FLG_PSEUDO)
             elif not isinstance(v, SelectorList):
                 raise TypeError(f"Custom selector values must be either 'str' or 'SelectorList', not {type(v)}")
             # Monitor count

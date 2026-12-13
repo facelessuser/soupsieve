@@ -339,6 +339,26 @@ custom = sv.CustomSelectors(
 sv.select(':--parent-paragraph', soup, custom=custom)
 ```
 
+Options such as [`ignore`](#ignore-pseudo-class), [`max_selectors`](#selector-limits), and `flags` apply to custom
+selectors when they are compiled. If a normal dictionary is passed, its selectors are compiled along with the pattern,
+using the same options. `CustomSelectors` is compiled ahead of time, so it takes its own options, and is then used as it
+is: an `ignore` given with the pattern only applies to the pattern itself. The selectors it contains still count towards
+the `max_selectors` of any pattern that uses them.
+
+```py play exceptions
+import soupsieve as sv
+selectors = {':--parent': ':has(> *|*)'}
+try:
+    sv.compile(':--parent', custom=selectors, ignore=[':has'])
+except sv.SelectorSyntaxError:
+    print('Not allowed')
+try:
+    sv.CustomSelectors(selectors, ignore=[':has'])
+except sv.SelectorSyntaxError:
+    print('Not allowed')
+sv.compile(':--parent', custom=sv.CustomSelectors(selectors), ignore=[':has'])
+```
+
 ## Namespaces
 
 Many of Soup Sieve's selector functions take an optional namespace dictionary. Namespaces, just like CSS, must be
@@ -389,7 +409,8 @@ except sv.SelectorSyntaxError:
 ```
 
 A name is matched however it is written in the selector: in any case, and with CSS escapes, such as `#!css :HAS()` or
-`#!css :h\61 s()`, and wherever it is used, such as inside `#!css :is()` or `#!css :not()`.
+`#!css :h\61 s()`, and wherever it is used, such as inside `#!css :is()` or `#!css :not()`. This includes [custom selectors](#custom-selectors), unless they were
+precompiled with `CustomSelectors`, which takes its own `ignore`.
 
 Each name is ignored on its own, so a pseudo-class that has an alias must have every name it goes by listed. For
 example, `#!css :-soup-contains()` is also available under its deprecated name `#!css :contains()`, and `#!css :is()`
