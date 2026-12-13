@@ -18,6 +18,8 @@ icon: lucide/scroll-text
 -   **FIX**: `css_unescape()` no longer treats a CSS comment immediately after a hex escape (such as `\61/*comment*/`)
     as trailing white space, avoiding a `ValueError` in `int()` when unquoted names are passed to `css_unescape()` or
     `ignore`.
+-   **FIX**: Improve performance of compound selectors with more than one pseudo-class that holds a selector, such as
+    `:is()`, `:not()`, `:has()`, `:checked`, or a custom selector, by stopping at the first one that does not match.
 
 ## 4.1.5
 
