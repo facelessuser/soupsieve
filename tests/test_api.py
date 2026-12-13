@@ -16,6 +16,17 @@ class TestSoupSieve(util.TestCase):
         with self.assertRaises(sv.SelectorSyntaxError):
             sv.compile('*:has(a)', ignore=[':has'])
 
+    def test_ignore_compiled_pattern(self):
+        """Test that `ignore` and `max_selectors` cannot be bypassed with a compiled pattern."""
+
+        pattern = sv.compile('*:has(a)')
+        with self.assertRaises(ValueError):
+            sv.compile(pattern, ignore=[':has'])
+        with self.assertRaises(ValueError):
+            sv.compile(pattern, max_selectors=1)
+        # The default limit is not an attempt to change it.
+        self.assertIs(sv.compile(pattern, max_selectors=8192), pattern)
+
     def test_ignore_escaped_and_cased_names(self):
         """Test that an ignored pseudo-class can't be used by writing its name with escapes or another case."""
 

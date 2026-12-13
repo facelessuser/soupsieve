@@ -62,6 +62,10 @@ def compile(  # noqa: A001
             raise ValueError("Cannot process 'namespaces' argument on a compiled selector list")
         elif custom is not None:
             raise ValueError("Cannot process 'custom' argument on a compiled selector list")
+        elif ignore is not None:
+            raise ValueError("Cannot process 'ignore' argument on a compiled selector list")
+        elif max_selectors != cp.SELECTOR_LIMIT:
+            raise ValueError("Cannot process 'max_selectors' argument on a compiled selector list")
         return pattern
 
     return cp._cached_css_compile(
