@@ -166,7 +166,27 @@ class TestPlaceholderShown(util.TestCase):
         self.assert_selector(
             markup,
             ":placeholder-shown",
-            ['0', '2', '4'],
+            ['0', '4'],
+            flags=util.XHTML
+        )
+
+    def test_placeholder_shown_xhtml_newline(self):
+        """Test that a new line is content in XHTML, as only an HTML parser drops it."""
+
+        markup = """
+        <html xmlns="http://www.w3.org/1999/xhtml"><body>
+        <textarea id="0" placeholder="This is some text"></textarea>
+        <textarea id="1" placeholder="This is some text">&#10;</textarea>
+        <textarea id="2" placeholder="This is some text">&#10;&#10;</textarea>
+        <textarea id="3" placeholder="This is some text"> </textarea>
+        <textarea id="4" placeholder="This is some text"><!-- comment --></textarea>
+        </body></html>
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '4'],
             flags=util.XHTML
         )
 

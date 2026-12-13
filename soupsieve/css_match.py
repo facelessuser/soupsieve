@@ -2329,7 +2329,8 @@ class CSSMatch(_DocumentNav):
         """
         Match placeholder shown according to HTML spec.
 
-        - text area should be checked if they have content. A single newline does not count as content.
+        - text area should be checked if they have content. A single newline does not count as content,
+          as an HTML parser drops a newline right after the start tag. XML keeps it, so there it counts.
         - An input's value is sanitized first, and the placeholder is shown when the result is
           empty. Text-like inputs drop line breaks, `url` and `email` inputs also drop leading and
           trailing whitespace, and a `number` input empties a value that is not a valid
@@ -2361,7 +2362,10 @@ class CSSMatch(_DocumentNav):
         # This is checked for every element before the rest of the pattern, so only get the text of a `textarea`.
         # The value of a `textarea` is its child text content, which does not include the text of child elements.
         # XHTML can nest a `textarea`, so getting the text of all descendants would also take quadratic time.
-        return name == 'textarea' and ''.join(self.get_own_text(el)) in ('', '\n')
+        if name != 'textarea':
+            return False
+        text = ''.join(self.get_own_text(el))
+        return text == '' or (text == '\n' and not self.is_xml)
 
     def match_editable(self, el: bs4.Tag) -> bool:
         """

@@ -1460,7 +1460,8 @@ soup.select(':placeholder-shown')
 > In general, when an input has a placeholder, but the element also has valid content, the placeholder is not shown.
 > For instance, when a `textarea` has actual text associated with the element, the placeholder is overridden with the
 > actual content. A `textarea` is allowed no more than a single newline to be considered as having no content
-> (carriage returns don't count).
+> (carriage returns don't count). In XHTML documents that are parsed as XML, a newline does count as content, as it
+> does in browsers.
 >
 > `html5lib` will strip out carriage returns, but `lxml` and `html.parser` will not. This will cause a difference
 > between the parsers when dealing with Windows style line endings and `textareas`. `html5lib` seems to follow
