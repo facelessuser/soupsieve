@@ -9,6 +9,15 @@ icon: lucide/scroll-text
     `İ` (`U+0130`), and `ı` (`U+0131`) were accepted as well, as in `[attr="value" ſ]`, due to Unicode case folding.
     They now raise a `SelectorSyntaxError`.
 -   **FIX**: All at-rules, such as `@media` and `@font-face`, now raise `NotImplementedError` as intended.
+-   **FIX**: `CustomSelectors` now replaces null characters with `U+FFFD` and validates custom pseudo-class names before
+    resolving CSS escapes, as the selector parser does. Valid escaped names such as `:--foo\.bar`, `:--foo\20 bar`, and
+    names built with `escape()` are now accepted, while invalid names such as `:--foo\5c .` and quoted strings are
+    rejected with `SelectorSyntaxError`.
+-   **FIX**: The leading dashes of a custom selector can now be escaped when it is used in a selector, such as
+    `:\2d -foo` for `:--foo`, as they already could when it is defined.
+-   **FIX**: `css_unescape()` no longer treats a CSS comment immediately after a hex escape (such as `\61/*comment*/`)
+    as trailing white space, avoiding a `ValueError` in `int()` when unquoted names are passed to `css_unescape()` or
+    `ignore`.
 
 ## 4.1.5
 

@@ -90,3 +90,15 @@ class TestEscapes(util.TestCase):
         ):
             with self.subTest(selector=selector):
                 self.assert_selector(markup, selector, ids, flags=util.HTML)
+
+    def test_unescape_hex_before_comment(self):
+        """A hex escape only consumes a single trailing whitespace character, never a CSS comment."""
+
+        import soupsieve as sv
+        from soupsieve.css_parser import css_unescape
+
+        self.assertEqual(css_unescape(r'\61/*comment*/'), 'a/*comment*/')
+        self.assertEqual(css_unescape(r'\61 /*comment*/'), 'a/*comment*/')
+        self.assertEqual(css_unescape('\\61\r\n/*comment*/'), 'a/*comment*/')
+        # Reaching `css_unescape()` through `ignore` must not crash with `ValueError`.
+        self.assertIsNotNone(sv.compile('div', ignore=[r':\61/*comment*/']))

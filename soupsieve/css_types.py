@@ -476,12 +476,13 @@ class CustomSelectors(ImmutableDict[str, SelectorList]):
         for k, v in arg.items():
             if not isinstance(k, str):
                 raise TypeError(f'{self.__class__.__name__} keys must be strings')
-            # Validate key
+            # Validate key before resolving escapes, matching how custom selectors are parsed.
+            k = k.replace('\x00', '\ufffd')
+            if cp.RE_CUSTOM.match(k) is None:
+                raise cp.SelectorSyntaxError(f"The name '{k}' is not a valid custom pseudo-class name")
             k = util.ascii_lower(cp.css_unescape(k))
             if k in self._d:
                 raise KeyError(f'Custom selector {k} was defined twice')
-            if cp.RE_CUSTOM.match(k) is None:
-                raise cp.SelectorSyntaxError(f"The name '{k}' is not a valid custom pseudo-class name")
             # Compile value
             if isinstance(v, str):
                 v = cp.CSSParser(v, max_selectors=max_selectors, custom=self._d).process_selectors(flags=cp.FLG_PSEUDO)
