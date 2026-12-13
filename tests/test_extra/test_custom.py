@@ -154,3 +154,64 @@ class TestCustomSelectors(util.TestCase):
         """Test that a custom selector cannot match an already existing custom name."""
 
         self.assert_raises('div', KeyError, custom={":--parent": ":has(> *|*)", ":--PARENT": ":has(> *|*)"})
+
+    def test_custom_escaped_special_chars(self):
+        """Test that custom selector names with escaped punctuation, spaces, and hex escapes are accepted."""
+
+        for key, selector in (
+            (r':--foo\.bar', r':--foo\.bar'),
+            (r':--foo\.bar', r':--foo\2e bar'),
+            (r':--foo\:bar', r':--foo\:bar'),
+            (r':--foo\20 bar', r':--foo\ bar'),
+            (r':--foo\4A ', ':--fooj'),
+            (r':--foo\4A' + '\nbar', ':--foojbar'),
+            (r':--foo\\bar', r':--foo\5c bar'),
+            (f":--{sv.escape('foo.bar')}", f":--{sv.escape('foo.bar')}")
+        ):
+            self.assert_selector(
+                self.MARKUP,
+                selector,
+                ['1', '2'],
+                custom={key: 'h1, h2'},
+                flags=util.HTML
+            )
+
+        # Collisions across different escape forms for the same name are still detected.
+        self.assert_raises('div', KeyError, custom={r':--foo\.bar': 'h1', r':--FOO\2e bar': 'h2'})
+
+    def test_custom_null_preprocessing(self):
+        """Test that null characters in custom selector names are replaced with `U+FFFD`, matching selector parsing."""
+
+        for key, selector in (
+            (':--foo\\\x00', ':--foo\\\x00'),
+            (':--foo\\\x00', r':--foo\0'),
+            (':--foo\x00', ':--foo\x00'),
+            (':--foo\x00', ':--foo\ufffd'),
+        ):
+            self.assert_selector(
+                self.MARKUP,
+                selector,
+                ['1', '2'],
+                custom={key: 'h1, h2'},
+                flags=util.HTML
+            )
+
+        self.assert_raises('div', KeyError, custom={':--foo\\\x00': 'h1', r':--foo\0': 'h2'})
+        self.assert_raises('div', KeyError, custom={':--foo\\\x00': 'h1', ':--foo\ufffd': 'h2'})
+        self.assert_raises('div', KeyError, custom={':--foo\x00': 'h1', r':--foo\0': 'h2'})
+        self.assert_raises('div', KeyError, custom={':--foo\x00': 'h1', ':--foo\ufffd': 'h2'})
+
+    def test_bad_custom_invalid_escapes_and_quotes(self):
+        """Test that custom selector names are validated before resolving CSS escapes."""
+
+        for bad_name in (
+            r':--foo\5c .',
+            r':\2d -foo',
+            r':-\-foo',
+            r'\3a --foo',
+            '":--foo"',
+            "':--fooX",
+            r':--a\61/*comment*/',
+            ':--foo bar'
+        ):
+            self.assert_raises('div', sv.SelectorSyntaxError, custom={bad_name: 'div'})

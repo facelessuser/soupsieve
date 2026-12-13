@@ -3,6 +3,16 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 4.1.6
+
+-   **FIX**: `CustomSelectors` now replaces null characters with `U+FFFD` and validates custom pseudo-class names before
+    resolving CSS escapes, using the same case-insensitive matching as the selector parser. Valid escaped names such as
+    `:--foo\.bar`, `:--foo\20 bar`, and names built with `escape()` are now accepted, while invalid names such as
+    `:--foo\5c .`, `:\2d -foo`, and quoted strings are rejected with `SelectorSyntaxError`.
+-   **FIX**: `css_unescape()` no longer treats a CSS comment immediately after a hex escape (such as `\61/*comment*/`)
+    as trailing white space, avoiding a `ValueError` in `int()` when unquoted names are passed to `css_unescape()` or
+    `ignore`.
+
 ## 4.1.5
 
 -   **FIX**: Quoted values in attribute selectors, `:lang()`, and `:-soup-contains()` now accept a hex escape
