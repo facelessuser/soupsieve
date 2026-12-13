@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: The `ignore` and `max_selectors` arguments are no longer silently ignored when a compiled pattern is
+    passed to `compile()` (or to `select()` and the other functions that compile for you). They now raise a
+    `ValueError`, as `flags`, `namespaces`, and `custom` already did, so a disallowed pseudo-class or a selector
+    limit cannot be bypassed by compiling the pattern first.
 -   **FIX**: The case flag of an attribute selector must now be an ASCII `i` or `s`, in either case. `ſ` (`U+017F`),
     `İ` (`U+0130`), and `ı` (`U+0131`) were accepted as well, as in `[attr="value" ſ]`, due to Unicode case folding.
     They now raise a `SelectorSyntaxError`.
