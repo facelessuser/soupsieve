@@ -109,6 +109,42 @@ class TestDir(util.TestCase):
             flags=util.HTML5
         )
 
+    def test_dir_on_tel_input(self):
+        """
+        Test `dir` on an `input` of type `tel`.
+
+        It is only left to right by default when it has no valid `dir`. With `dir="auto"`, its value is used.
+        """
+
+        markup = """
+        <div dir="rtl">
+        <input id="0" type="tel" dir="auto" value="עִבְרִית">
+        <input id="1" type="TEL" dir="AUTO" value="עִבְרִית">
+        <input id="2" type="tel" dir="auto" value="123 עִבְרִית">
+        <input id="3" type="tel" dir="rtl" value="333-444-5555">
+        <input id="4" type="tel" dir="auto" value="abc עִבְרִית">
+        <input id="5" type="tel" dir="auto" value="333-444-5555">
+        <input id="6" type="tel" dir="auto" value="">
+        <input id="7" type="tel" dir="ltr" value="עִבְרִית">
+        <input id="8" type="tel" dir="invalid" value="עִבְרִית">
+        <input id="9" type="tel" value="עִבְרִית">
+        </div>
+        """
+
+        self.assert_selector(
+            markup,
+            "input:dir(rtl)",
+            ['0', '1', '2', '3'],
+            flags=util.HTML
+        )
+
+        self.assert_selector(
+            markup,
+            "input:dir(ltr)",
+            ['4', '5', '6', '7', '8', '9'],
+            flags=util.HTML
+        )
+
     def test_dir_on_input_unknown_type(self):
         """Test that `dir="auto"` uses the value of an `input` with an unknown `type`."""
 
