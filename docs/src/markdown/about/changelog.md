@@ -3,6 +3,13 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 4.1.6
+
+-   **FIX**: The case flag of an attribute selector must now be an ASCII `i` or `s`, in either case. `ſ` (`U+017F`),
+    `İ` (`U+0130`), and `ı` (`U+0131`) were accepted as well, as in `[attr="value" ſ]`, due to Unicode case folding.
+    They now raise a `SelectorSyntaxError`.
+-   **FIX**: All at-rules, such as `@media` and `@font-face`, now raise `NotImplementedError` as intended.
+
 ## 4.1.5
 
 -   **FIX**: Quoted values in attribute selectors, `:lang()`, and `:-soup-contains()` now accept a hex escape

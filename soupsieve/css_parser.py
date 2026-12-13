@@ -148,8 +148,8 @@ COMMENTS = r'(?:/\*(?:[^*]|\*(?!/))*+\*/)'
 WSC = fr'(?:{WS}|{COMMENTS})'
 # CSS escapes. A backslash is only an escape at the end of the selector, so the end is matched with `\Z`
 # and not `$`, which Python also matches right before a newline that ends the selector.
-CSS_ESCAPES = fr'(?:\\(?:[a-f0-9]{{1,6}}+{WS}?+|[^\r\n\f]|\Z))'
-CSS_STRING_ESCAPES = fr'(?:\\(?:[a-f0-9]{{1,6}}+{WS}?+|{NEWLINE}|[^\r\n\f]))'
+CSS_ESCAPES = fr'(?:\\(?:[a-fA-F0-9]{{1,6}}+{WS}?+|[^\r\n\f]|\Z))'
+CSS_STRING_ESCAPES = fr'(?:\\(?:[a-fA-F0-9]{{1,6}}+{WS}?+|{NEWLINE}|[^\r\n\f]))'
 # CSS identifier code points (browsers treat all non-ASCII code points as identifier code points)
 IDENT_START = r'[A-Za-z_\x80-\U0010ffff]'
 IDENT_CHAR = r'[-0-9A-Za-z_\x80-\U0010ffff]'
@@ -159,7 +159,9 @@ IDENTIFIER = fr'''
 (?:{IDENT_CHAR}|{CSS_ESCAPES})*+)
 '''
 # `nth` content
-NTH = fr'[-+]?+(?:[0-9]++n?+|n)(?:(?<=n){WSC}*+[-+]{WSC}*+[0-9]++)?+'
+NTH = fr'[-+]?+(?:[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+[-+]{WSC}*+[0-9]++)?+'
+# `nth` keywords: `even` and `odd`
+NTH_KEYWORD = r'(?:[eE][vV][eE][nN]|[oO][dD][dD])'
 # Value: quoted string or identifier
 VALUE = fr'''
 (?:"(?:{CSS_STRING_ESCAPES}|[^\\"\r\n\f])*+"|
@@ -167,7 +169,7 @@ VALUE = fr'''
 {IDENTIFIER})
 '''
 # Attribute value comparison. `!=` is handled special as it is non-standard.
-ATTR = fr'(?:{WSC}*+(?P<cmp>[!~^|*$]?+=){WSC}*+(?P<value>{VALUE})(?:{WSC}*+(?P<case>[is]))?+)?+'
+ATTR = fr'(?:{WSC}*+(?P<cmp>[!~^|*$]?+=){WSC}*+(?P<value>{VALUE})(?:{WSC}*+(?P<case>[isIS]))?+)?+'
 
 # Selector patterns
 # IDs (`#id`)
@@ -191,16 +193,16 @@ PAT_PSEUDO_CLOSE = fr'{WSC}*+\)'
 # Pseudo element (`::pseudo-element`)
 PAT_PSEUDO_ELEMENT = fr':{PAT_PSEUDO_CLASS}'
 # At rule (`@page`, etc.) (not supported)
-PAT_AT_RULE = fr'@P{IDENTIFIER}'
+PAT_AT_RULE = fr'@{IDENTIFIER}'
 # Pseudo class `nth-child` (`:nth-child(an+b [of S]?)`, `:first-child`, etc.)
 PAT_PSEUDO_NTH_CHILD = fr'''
 (?P<pseudo_nth_child>{PAT_PSEUDO_CLASS_SPECIAL}
-(?P<nth_child>{NTH}|even|odd))(?:{WSC}*+\)|(?P<of>{WSC}++of(?!{IDENT_CHAR}|\\){WSC}*+))
+(?P<nth_child>{NTH}|{NTH_KEYWORD}))(?:{WSC}*+\)|(?P<of>{WSC}++[oO][fF](?!{IDENT_CHAR}|\\){WSC}*+))
 '''
 # Pseudo class `nth-of-type` (`:nth-of-type(an+b)`, `:first-of-type`, etc.)
 PAT_PSEUDO_NTH_TYPE = fr'''
 (?P<pseudo_nth_type>{PAT_PSEUDO_CLASS_SPECIAL}
-(?P<nth_type>{NTH}|even|odd)){WSC}*+\)
+(?P<nth_type>{NTH}|{NTH_KEYWORD})){WSC}*+\)
 '''
 # Pseudo class language (`:lang("*-de", en)`)
 PAT_PSEUDO_LANG = fr'{PAT_PSEUDO_CLASS_SPECIAL}(?P<values>{VALUE}(?:{WSC}*+,{WSC}*+{VALUE})*+){WSC}*+\)'
@@ -217,17 +219,17 @@ PAT_PSEUDO_CONTAINS = fr'{PAT_PSEUDO_CLASS_SPECIAL}(?P<values>{VALUE}(?:{WSC}*+,
 
 # Regular expressions
 # CSS escape pattern
-RE_CSS_ESC = re.compile(fr'(?:(\\[a-f0-9]{{1,6}}+{WSC}?+)|(\\[^\r\n\f])|(\\\Z))', re.I)
-RE_CSS_STR_ESC = re.compile(fr'(?:(\\[a-f0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\\\Z)|(\\{NEWLINE}))', re.I)
+RE_CSS_ESC = re.compile(fr'(?:(\\[a-fA-F0-9]{{1,6}}+{WSC}?+)|(\\[^\r\n\f])|(\\\Z))')
+RE_CSS_STR_ESC = re.compile(fr'(?:(\\[a-fA-F0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\\\Z)|(\\{NEWLINE}))')
 # Pattern to break up `nth` specifiers
-RE_NTH = re.compile(fr'(?P<s1>[-+])?+(?P<a>[0-9]++n?+|n)(?:(?<=n){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+', re.I)
+RE_NTH = re.compile(fr'(?P<s1>[-+])?+(?P<a>[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+')
 # Pattern to iterate multiple values.
-RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.I | re.X)
+RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.X)
 # Whitespace checks
 RE_WS = re.compile(WS)
 RE_CUSTOM = re.compile(fr'^{PAT_PSEUDO_CLASS_CUSTOM}\Z', re.X)
-RE_PSEUDO_CLASS_SPECIAL = re.compile(PAT_PSEUDO_CLASS_SPECIAL, re.I | re.X | re.U)
-RE_PSEUDO_IGNORE = re.compile(PAT_PSEUDO_CLASS, re.X | re.I | re.U)
+RE_PSEUDO_CLASS_SPECIAL = re.compile(PAT_PSEUDO_CLASS_SPECIAL, re.X)
+RE_PSEUDO_IGNORE = re.compile(PAT_PSEUDO_CLASS, re.X)
 
 QUOTED = ("'", '"')
 
@@ -375,7 +377,7 @@ class SelectorPattern:
 
         with RE_LOCK:
             if self._re_pattern is None:
-                self._re_pattern = re.compile(self.pattern, re.I | re.X | re.U)
+                self._re_pattern = re.compile(self.pattern, re.X)
         return self._re_pattern
 
     def match(self, selector: str, index: int, flags: int) -> tuple[str | None, Match[str]] | None:
