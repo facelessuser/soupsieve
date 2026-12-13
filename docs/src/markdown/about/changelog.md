@@ -27,6 +27,8 @@ icon: lucide/scroll-text
     that required `NOSTRICT` was rejected even if the flag was given. Custom selectors precompiled with
     `CustomSelectors` are still used as they are.
 -   **FIX**: `CustomSelectors` now accepts `ignore` and `flags`, which apply to the selectors it compiles.
+-   **FIX**: Improve performance of compound selectors with more than one pseudo-class that holds a selector, such as
+    `:is()`, `:not()`, `:has()`, `:checked`, or a custom selector, by stopping at the first one that does not match.
 
 ## 4.1.5
 

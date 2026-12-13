@@ -1640,6 +1640,7 @@ class CSSMatch(_DocumentNav):
         for sel in selectors:
             if not (yield el, sel):
                 match = False
+                break
         return match
 
     def contains_text(self, el: bs4.Tag, contain_list: ct.SelectorContains) -> bool:
