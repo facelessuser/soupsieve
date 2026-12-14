@@ -9,7 +9,6 @@ icon: lucide/scroll-text
     comment, or anything else that is not text, used to break the own text into parts that were each searched on their
     own, so `<div>cat<!--note-->alog</div>` did not match `:-soup-contains-own("catalog")` even though the element's
     own text is `catalog` and `:-soup-contains("catalog")` matched it.
-
 -   **FIX**: The `ignore` and `max_selectors` arguments are no longer silently ignored when a compiled pattern is
     passed to `compile()` (or to `select()` and the other functions that compile for you). They now raise a
     `ValueError`, as `flags`, `namespaces`, and `custom` already did, so a disallowed pseudo-class or a selector

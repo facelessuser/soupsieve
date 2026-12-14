@@ -1,5 +1,7 @@
 """Test contains selectors."""
 from .. import util
+from bs4 import BeautifulSoup
+import soupsieve as sv
 
 
 class TestSoupContainsOwn(util.TestCase):
@@ -161,6 +163,17 @@ class TestSoupContainsOwn(util.TestCase):
             ['1'],
             flags=util.HTML | util.NOCACHE
         )
+
+    def test_contains_own_adjacent_text_nodes(self):
+        """Test contains-own on text nodes left side by side after the tree is edited."""
+
+        soup = BeautifulSoup('<div>cat<span>x</span>alog</div>', 'html.parser')
+        div = soup.div
+        self.assertFalse(sv.match(':-soup-contains-own("catalog")', div))
+
+        soup.span.decompose()
+        self.assertEqual(div.contents, ['cat', 'alog'])
+        self.assertTrue(sv.match(':-soup-contains-own("catalog")', div))
 
     def test_contains_own_with_broken_text(self):
         """Test contains-own to see how it matches a broken text."""
