@@ -515,11 +515,24 @@ class _DocumentNav:
         )
 
     def get_own_text(self, el: bs4.Tag) -> list[str]:
-        """Get Own Text."""
+        """
+        Get the runs of the element's own text, each one the text that no element breaks up.
 
-        return [
-            node for node in self.get_contents(el) if self.is_content_string(node)  # type: ignore[misc]
-        ]
+        A comment, a `doctype` or any other special string is not text, as in `get_text()`, so it does not break a
+        run: the text around it is contiguous. Only an element does, so text it breaks up is never matched across it.
+        """
+
+        runs: list[str] = []
+        run: list[str] = []
+        for node in self.get_contents(el):
+            if self.is_content_string(node):
+                run.append(cast(str, node))
+            elif self.is_tag(node) and run:
+                runs.append(run[0] if len(run) == 1 else ''.join(run))
+                run = []
+        if run:
+            runs.append(run[0] if len(run) == 1 else ''.join(run))
+        return runs
 
 
 class Inputs:

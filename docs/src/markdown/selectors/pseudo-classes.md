@@ -1754,7 +1754,8 @@ soup.select('div:-soup-contains("some text")')
 ## `#!css :-soup-contains-own()`:material-star:{: title="Custom" data-md-color-primary="green" .icon} {:#:-soup-contains-own}
 
 Selects elements that contain the provided text. Text must be found in the target element and not in its descendants. If
-text is broken up with descendant elements, each text node will be evaluated separately.
+text is broken up with descendant elements, each run of text will be evaluated separately. A comment, or anything else
+that is not text, does not break up a run.
 
 Syntax is the same as [`#!css :-soup-contains()`](#:-soup-contains).
 

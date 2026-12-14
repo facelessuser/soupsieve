@@ -145,6 +145,23 @@ class TestSoupContainsOwn(util.TestCase):
             flags=util.XML
         )
 
+    def test_contains_own_text_split_by_a_comment(self):
+        """Test contains-own on own text that a comment splits."""
+
+        markup = """
+        <body>
+        <div id="1">cat<!--note-->alog</div>
+        <div id="2">cat<span>x</span>alog</div>
+        </body>
+        """
+
+        self.assert_selector(
+            markup,
+            'div:-soup-contains-own("catalog")',
+            ['1'],
+            flags=util.HTML | util.NOCACHE
+        )
+
     def test_contains_own_with_broken_text(self):
         """Test contains-own to see how it matches a broken text."""
 
