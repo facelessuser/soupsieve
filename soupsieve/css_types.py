@@ -398,7 +398,18 @@ class ImmutableDict(Mapping[KT, VT]):
         """Initialize."""
 
         self._d = dict(arg)
-        self._hash = hash(tuple([(type(x), x, type(y), y) for x, y in sorted(self._d.items())]))
+        self._rehash()
+
+    def _rehash(self) -> None:
+        """Hash just the items compared by Mapping, independent of insertion order."""
+
+        self._hash = hash(frozenset(self._d.items()))
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Rebuild the cached hash with the receiving interpreter's hash seed."""
+
+        self.__dict__.update(state)
+        self._rehash()
 
     @overload
     def get(self, key: KT, /) -> VT | None:
@@ -512,7 +523,7 @@ class CustomSelectors(ImmutableDict[str, SelectorList]):
             # Monitor count
             max_selectors -= v.count
             self._d[k] = v
-        self._hash = hash(tuple([(x, y) for x, y in sorted(self._d.items())] + [max_selectors]))
+        self._rehash()
 
 
 def _pickle(p: Immutable) -> Any:

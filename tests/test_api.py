@@ -818,6 +818,40 @@ class TestSoupSieve(util.TestCase):
         self.assertTrue(p5 == p3)
         self.assertTrue(p5 is not p4)
 
+    def test_pickle_mapping_hash(self):
+        """Test that pickled selectors use the receiving process's hashes."""
+
+        import os
+        import subprocess
+        import sys
+
+        # Compile in a separate interpreter with a different hash seed.
+        args = ('m|item:--entry', {'m': 'urn:example'})
+        custom = {':--entry': 'div, p'}
+        seed = '2' if os.environ.get('PYTHONHASHSEED') == '1' else '1'
+        data = subprocess.check_output(
+            [
+                sys.executable, '-c',
+                'import pickle, sys, soupsieve as sv; '
+                f'pickle.dump(sv.compile(*{args!r}, custom={custom!r}), sys.stdout.buffer)'
+            ],
+            env={**os.environ, 'PYTHONHASHSEED': seed}
+        )
+        expected = sv.compile(*args, custom=custom)
+        actual = pickle.loads(data)
+        self.assertIn(actual.namespaces, {expected.namespaces})
+        self.assertIn(actual.custom, {expected.custom})
+        self.assertIn(actual, {expected})
+
+    def test_custom_hash_selector_limit(self):
+        """Test that equal compiled mappings hash alike regardless of their original selector limits."""
+
+        custom = {':--entry': 'div, p'}
+        a = sv.CustomSelectors(custom)
+        b = sv.CustomSelectors(custom, max_selectors=10)
+        self.assertEqual(a, b)
+        self.assertIn(a, {b})
+
     def test_pickle_nested(self):
         """Test pickling selectors that contain nested selector objects."""
 
