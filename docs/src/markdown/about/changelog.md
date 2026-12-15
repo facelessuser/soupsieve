@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: Prioritize first checking for `:-soup-contains-own()` match failure over `:-soup-contains()` for an early
+    exit if the more performant contains check fails first.
 -   **FIX**: Stop checking `:-soup-contains()` and `:-soup-contains-own()` as soon as one of them fails, avoiding
     a search of the descendants when the element's own text has already ruled it out.
 -   **FIX**: A compiled selector with namespaces or custom selectors now compares equal to the same selector

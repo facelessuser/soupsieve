@@ -481,7 +481,8 @@ class _Selector:
                 tuple(self.selectors),
                 relation,
                 self.rel_type,
-                tuple(self.contains),
+                # Check own text, which is cheap, before text that needs the descendants.
+                tuple(sorted(self.contains, key=lambda c: not c.own)),
                 tuple(self.lang),
                 self.flags
             )
