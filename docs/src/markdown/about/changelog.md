@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: A compiled selector with namespaces or custom selectors now compares equal to the same selector
+    loaded from a pickle created in another process. Equal custom selector mappings now also have the same hash
+    even if they were built with different selector limits.
 -   **FIX**: `:-soup-contains-own()` now searches each run of an element's own text that no element breaks up. A
     comment, or anything else that is not text, used to break the own text into parts that were each searched on their
     own, so `<div>cat<!--note-->alog</div>` did not match `:-soup-contains-own("catalog")` even though the element's

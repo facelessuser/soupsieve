@@ -818,6 +818,37 @@ class TestSoupSieve(util.TestCase):
         self.assertTrue(p5 == p3)
         self.assertTrue(p5 is not p4)
 
+    def test_pickle_mapping_hash(self):
+        """Test that mappings loaded from a pickle recompute their hashes instead of keeping the pickled ones."""
+
+        namespaces = {'m': 'urn:example'}
+        custom = {':--entry': 'div, p'}
+        expected = sv.compile('m|item:--entry', namespaces, custom=custom)
+
+        # A pickle from another process carries hashes made with that process's hash seed.
+        # Simulate it by giving fresh mappings a cached hash that does not match their content.
+        ns = sv.ct.Namespaces(namespaces)
+        cs = sv.ct.CustomSelectors(custom)
+        ns._hash = hash(ns) + 1
+        cs._hash = hash(cs) + 1
+        stale = sv.cm.SoupSieve(expected.pattern, expected.selectors, ns, cs, expected.flags)
+        self.assertNotEqual(stale, expected)
+
+        actual = pickle.loads(pickle.dumps(stale))
+        self.assertEqual(hash(actual.namespaces), hash(expected.namespaces))
+        self.assertEqual(hash(actual.custom), hash(expected.custom))
+        self.assertEqual(actual, expected)
+        self.assertIn(actual, {expected})
+
+    def test_custom_hash_selector_limit(self):
+        """Test that equal compiled mappings hash alike regardless of their original selector limits."""
+
+        custom = {':--entry': 'div, p'}
+        a = sv.CustomSelectors(custom)
+        b = sv.CustomSelectors(custom, max_selectors=10)
+        self.assertEqual(a, b)
+        self.assertIn(a, {b})
+
     def test_pickle_nested(self):
         """Test pickling selectors that contain nested selector objects."""
 
