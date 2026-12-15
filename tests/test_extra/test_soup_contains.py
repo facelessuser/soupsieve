@@ -348,6 +348,19 @@ class TestSoupContains(util.TestCase):
         self.assert_selector(markup, '[id]:-soup-contains("ca")', ['10', '11'], flags=util.HTML | util.NOCACHE)
         self.assert_selector(markup, 'p:-soup-contains("")', ['6', '7', '8'], flags=util.HTML | util.NOCACHE)
 
+    def test_contains_short_circuit(self):
+        """Do not search descendant text after a condition on the element's own text fails."""
+
+        from bs4 import BeautifulSoup
+        from unittest import mock
+
+        soup = BeautifulSoup('<div>own<span>child</span></div>', 'html.parser')
+        selector = 'div:-soup-contains-own("missing"):-soup-contains("child")'
+        for flags, method in ((0, 'contains_text'), (sv.NOCACHE, 'get_text')):
+            with self.subTest(flags=flags), mock.patch.object(sv.css_match.CSSMatch, method) as search:
+                self.assertEqual(sv.select(selector, soup, flags=flags), [])
+                search.assert_not_called()
+
     def test_contains_deeply_nested(self):
         """Test that each text is checked once for the elements of a deeply nested document."""
 

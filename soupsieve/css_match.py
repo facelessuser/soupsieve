@@ -1772,6 +1772,7 @@ class CSSMatch(_DocumentNav):
                             break
             if not found:
                 match = False
+                break
         return match
 
     def get_tree(self, el: bs4.Tag) -> bs4.Tag:
