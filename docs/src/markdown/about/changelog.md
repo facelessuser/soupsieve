@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: When every selector in a pattern names a tag, such as `a`, `div p`, or `h2, h3`, `select()`,
+    `select_one()`, and `iselect()` now skip elements whose name rules them out before matching them, which makes
+    selecting with such patterns notably faster.
 -   **FIX**: Prioritize first checking for `:-soup-contains-own()` match failure over `:-soup-contains()` for an early
     exit if the more performant contains check fails first.
 -   **FIX**: Stop checking `:-soup-contains()` and `:-soup-contains-own()` as soon as one of them fails, avoiding

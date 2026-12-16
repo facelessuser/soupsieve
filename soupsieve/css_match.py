@@ -2535,13 +2535,46 @@ class CSSMatch(_DocumentNav):
 
         yield match
 
+    def get_tag_names(self) -> set[str] | None:
+        """
+        Get the tag names that an element must have one of to match, or `None` if it can have any.
+
+        If any selector names no tag, or the universal one, any element may match. Names are lowered unless the
+        document is XML, where they are compared exactly.
+        """
+
+        names = set()
+        for selector in self.selectors:
+            # A selector that can never match, such as `:focus`, needs no name.
+            if selector is ct.Null:
+                continue
+            tag = selector.tag
+            if tag is None or tag.name == '*':
+                return None
+            names.add(tag.name if self.is_xml else self.lower(tag.name))
+        return names
+
     def select(self, limit: int = 0) -> Iterator[bs4.Tag]:
         """Match all tags under the targeted tag."""
 
         lim = None if limit < 1 else limit
 
+        # When every selector names a tag, most elements can't match, and they can be skipped by their name alone,
+        # which is much cheaper than matching them. In XML, names must match exactly. Elsewhere, as in
+        # `match_tagname()`, a name is only lowered when it has the length of one of the names, so the names cached
+        # are the same ones that matching would cache.
+        names = self.get_tag_names()
+        lengths = set() if names is None or self.is_xml else {len(name) for name in names}
+        lower = self.lower
+
         # Selecting from a `template` is how its contents are reached, but only for that `template`.
         for child in self.get_tag_descendants(self.tag, template_contents=True):
+            if (
+                names is not None and
+                (name := child.name) not in names and
+                (len(name) not in lengths or lower(name) not in names)
+            ):
+                continue
             if self.match(child):
                 yield child
                 if lim is not None:

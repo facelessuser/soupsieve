@@ -590,6 +590,23 @@ class TestSoupSieve(util.TestCase):
         # Without that, all 64 would be alive at the end.
         self.assertLess(memory.peak, 8 * size)
 
+    def test_select_skips_tag_names_without_caching_them(self):
+        """Test that skipping elements by tag name in `select()` doesn't cache the names of the elements it skips."""
+
+        from bs4 import BeautifulSoup
+
+        n = 8000
+        soup = BeautifulSoup('<div>' + ''.join(f'<t{i}></t{i}>' for i in range(n)) + '<p></p></div>', 'html.parser')
+        matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
+        self.assertEqual([el.name for el in matcher.select()], ['p'])
+        # Only names of the length of `p` are lowered, as matching would, so the other names are never cached.
+        self.assertLessEqual(set(matcher.lower_cache), {'p'})
+
+        # In XML, names are compared exactly, so a name that differs only in case is skipped.
+        soup = BeautifulSoup('<root><P/><q/><p/></root>', 'xml')
+        matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
+        self.assertEqual([el.name for el in matcher.select()], ['p'])
+
     def test_uses_scope(self):
         """Test finding `:scope` or `&` in any part of a selector, nested ones included."""
 
