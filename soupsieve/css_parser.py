@@ -722,7 +722,7 @@ CSS_PLACEHOLDER_SHOWN = CSSPattern(
             [type=number]
         ),
         textarea
-    )[placeholder]:not([placeholder=''])
+    )[placeholder]
     ''',
     FLG_PSEUDO | FLG_HTML | FLG_PLACEHOLDER_SHOWN
 )

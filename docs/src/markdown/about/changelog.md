@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: `:placeholder-shown` now matches an `input` or `textarea` whose `placeholder` is empty, such as
+    `<input placeholder="">`, when it has no value. The HTML specification has user agents show the placeholder
+    whenever the value is empty, whatever the placeholder holds, and Chrome, Firefox, and Safari all match it.
 -   **FIX**: When every selector in a pattern names a tag, such as `a`, `div p`, or `h2, h3`, `select()`,
     `select_one()`, and `iselect()` now skip elements whose name rules them out before matching them, which makes
     selecting with such patterns notably faster.
