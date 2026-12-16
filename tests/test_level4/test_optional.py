@@ -61,6 +61,23 @@ class TestOptional(util.TestCase):
             flags=util.HTML
         )
 
+    def test_optional_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="1" type="Hidden" required="required"/>
+        <input id="2" type="Submit" required="required"/>
+        <input id="3" type="Text" required="required"/>
+        <input id="4" type="CheckBox" required="required"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":optional",
+            ['1', '2'],
+            flags=util.XHTML
+        )
+
     def test_optional_button(self):
         """Test that a `button` is not optional, as `required` does not apply to it (browsers do not agree on this)."""
 

@@ -85,6 +85,25 @@ class TestIndeterminate(util.TestCase):
             flags=util.HTML
         )
 
+    def test_indeterminate_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="1" type="Radio" name="a"/>
+        <input id="2" type="Radio" name="a"/>
+        <input id="3" type="Radio" name="b"/>
+        <input id="4" type="radio" name="b" checked="checked"/>
+        <input id="5" type="Radio"/>
+        <input id="6" type="CheckBox" indeterminate="indeterminate"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":indeterminate",
+            ['1', '2', '5', '6'],
+            flags=util.XHTML
+        )
+
     def test_iframe(self):
         """Test indeterminate when `iframe` is involved."""
 

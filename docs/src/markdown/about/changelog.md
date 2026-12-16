@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: In XHTML, `:checked`, `:default`, `:indeterminate`, `:required`, `:optional`, `:read-write`, `:read-only`,
+    `:placeholder-shown`, `:in-range`, and `:out-of-range` now match the `type` of an `input` or `button` without case
+    sensitivity, as the HTML specification does for an enumerated attribute in any document. A checked
+    `<input type="CheckBox"/>` is now `:checked`, and `<input type="Submit"/>` is no longer `:read-write`.
 -   **FIX**: `:placeholder-shown` no longer removes line breaks from the value of a `number` input before checking that
     it is a valid floating-point number. Only text-like inputs remove them, so a `number` value with a line break, such
     as `value="7&#10;"`, is not valid and is emptied, showing the placeholder, as in Chrome, Firefox, and Safari.

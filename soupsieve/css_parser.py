@@ -611,14 +611,18 @@ class PseudoSelectorMap(UserDict[str, CSSPattern | ct.SelectorList]):
         return value
 
 
+# `type` is an enumerated attribute, so its keywords are matched without case sensitivity in XHTML too, where attribute
+# values are otherwise case sensitive. The patterns below compare it with the `i` flag for that reason:
+# https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#enumerated-attribute
+#
 # An `input` is in the Text state when its `type` is missing, `text`, or not one of
 # the other keywords, so an invalid value like `type="foo"` is a text input:
 # https://html.spec.whatwg.org/multipage/input.html#attr-input-type
 INPUT_TEXT_STATE = (
-    ':not([type=hidden], [type=search], [type=tel], [type=url], [type=email], [type=password], '
-    '[type=date], [type=month], [type=week], [type=time], [type=datetime-local], [type=number], '
-    '[type=range], [type=color], [type=checkbox], [type=radio], [type=file], [type=submit], '
-    '[type=image], [type=reset], [type=button])'
+    ':not([type=hidden i], [type=search i], [type=tel i], [type=url i], [type=email i], [type=password i], '
+    '[type=date i], [type=month i], [type=week i], [type=time i], [type=datetime-local i], [type=number i], '
+    '[type=range i], [type=color i], [type=checkbox i], [type=radio i], [type=file i], [type=submit i], '
+    '[type=image i], [type=reset i], [type=button i])'
 )
 
 # CSS pattern for `:link` and `:any-link`
@@ -626,20 +630,20 @@ CSS_LINK = CSSPattern('html|*:is(a, area)[href]', FLG_PSEUDO | FLG_HTML)
 # CSS pattern for `:checked`
 CSS_CHECKED = CSSPattern(
     '''
-    html|input[type=checkbox][checked],
+    html|input[type=checkbox i][checked],
 
     /*
     This pattern must be at the end.
     Special logic is applied to the last selector.
     */
-    html|*:is(input[type=radio][checked], option)
+    html|*:is(input[type=radio i][checked], option)
     ''',
     FLG_PSEUDO | FLG_HTML | FLG_CHECKED
 )
 # CSS pattern for `:default`
 CSS_DEFAULT = CSSPattern(
     '''
-    html|*:is(input[type=checkbox], input[type=radio])[checked],
+    html|*:is(input[type=checkbox i], input[type=radio i])[checked],
     html|option[selected],
 
     /*
@@ -647,8 +651,8 @@ CSS_DEFAULT = CSSPattern(
     Special logic is applied to the last selector.
     */
     html|*:is(
-        button:is([type=submit], :not([type=button], [type=reset], [commandfor], [command])),
-        input:is([type=submit], [type=image])
+        button:is([type=submit i], :not([type=button i], [type=reset i], [commandfor], [command])),
+        input:is([type=submit i], [type=image i])
     )
     ''',
     FLG_PSEUDO | FLG_HTML | FLG_DEFAULT
@@ -656,15 +660,15 @@ CSS_DEFAULT = CSSPattern(
 # CSS pattern for `:indeterminate`
 CSS_INDETERMINATE = CSSPattern(
     '''
-    html|input[type="checkbox"][indeterminate],
-    html|input[type="radio"]:is(:not([name]), [name=""]):not([checked]),
+    html|input[type="checkbox" i][indeterminate],
+    html|input[type="radio" i]:is(:not([name]), [name=""]):not([checked]),
     html|progress:not([value]),
 
     /*
     This pattern must be at the end.
     Special logic is applied to the last selector.
     */
-    html|input[type="radio"][name]:not([name='']):not([checked])
+    html|input[type="radio" i][name]:not([name='']):not([checked])
     ''',
     FLG_PSEUDO | FLG_HTML | FLG_INDETERMINATE
 )
@@ -694,7 +698,7 @@ CSS_ENABLED = CSSPattern(
 # CSS pattern for `:required`
 # The `required` attribute does not apply to `input` elements of these types.
 INPUT_REQUIRED_NOT_APPLIES = (
-    '[type=hidden], [type=range], [type=color], [type=submit], [type=image], [type=reset], [type=button]'
+    '[type=hidden i], [type=range i], [type=color i], [type=submit i], [type=image i], [type=reset i], [type=button i]'
 )
 CSS_REQUIRED = CSSPattern(
     f'''
@@ -717,12 +721,12 @@ CSS_PLACEHOLDER_SHOWN = CSSPattern(
     html|*:is(
         input:is(
             {INPUT_TEXT_STATE},
-            [type=search],
-            [type=url],
-            [type=tel],
-            [type=email],
-            [type=password],
-            [type=number]
+            [type=search i],
+            [type=url i],
+            [type=tel i],
+            [type=email i],
+            [type=password i],
+            [type=number i]
         ),
         textarea
     )[placeholder]
@@ -736,17 +740,17 @@ CSS_READ_WRITE = CSSPattern(
         textarea,
         input:is(
             {INPUT_TEXT_STATE},
-            [type=search],
-            [type=url],
-            [type=tel],
-            [type=email],
-            [type=number],
-            [type=password],
-            [type=date],
-            [type=datetime-local],
-            [type=month],
-            [type=time],
-            [type=week]
+            [type=search i],
+            [type=url i],
+            [type=tel i],
+            [type=email i],
+            [type=number i],
+            [type=password i],
+            [type=date i],
+            [type=datetime-local i],
+            [type=month i],
+            [type=time i],
+            [type=week i]
         )
     ):not([readonly], :disabled),
     html|*:not(input, textarea, [contenteditable="false" i])
@@ -768,17 +772,17 @@ CSS_READ_ONLY = CSSPattern('html|*:not(:read-write)', FLG_PSEUDO | FLG_HTML)
 RANGE_INPUT = """
     html|input:is(
         :is(
-            [type="date"],
-            [type="month"],
-            [type="week"],
-            [type="time"],
-            [type="datetime-local"],
-            [type="number"]
+            [type="date" i],
+            [type="month" i],
+            [type="week" i],
+            [type="time" i],
+            [type="datetime-local" i],
+            [type="number" i]
         ):is(
             [min],
             [max]
         ),
-        [type="range"]
+        [type="range" i]
     ):not(:disabled, [readonly], html|datalist html|*)
 """
 # CSS pattern for `:in-range`
