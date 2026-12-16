@@ -60,6 +60,30 @@ class TestSoupSieve(util.TestCase):
             with self.assertRaises(sv.SelectorSyntaxError, msg=selector):
                 sv.compile(selector, ignore=ignore)
 
+    def test_ignore_names_with_a_null_or_a_non_ascii_letter(self):
+        """Test that a name with a null or a non-ASCII letter is ignored as the parser reads the name."""
+
+        # `:--Uberschrift` and `:--uberschrift`, with `U+00DC` and `U+00FC`.
+        upper = ':--\u00dcberschrift'
+        lower = ':--\u00fcberschrift'
+        custom = {upper: 'h1', lower: 'h2', ':--foo\x00bar': 'p'}
+
+        for ignore, selector in (
+            ([upper], upper),
+            ([lower], lower),
+            ([':--foo\x00bar'], ':--foo\x00bar'),
+            ([':--foo\ufffdbar'], ':--foo\x00bar'),
+            ([r':--foo\0 bar'], ':--foo\x00bar')
+        ):
+            sv.purge()
+            with self.subTest(selector=selector), self.assertRaises(sv.SelectorSyntaxError):
+                sv.compile(selector, custom=custom, ignore=ignore)
+
+        # Only ASCII letters are lowered, so these are two different pseudo-classes.
+        sv.purge()
+        sv.compile(lower, custom=custom, ignore=[upper])
+        sv.compile(upper, custom=custom, ignore=[lower])
+
     def test_ignore_aliases(self):
         """Test that an alias of a pseudo-class must be ignored separately."""
 
