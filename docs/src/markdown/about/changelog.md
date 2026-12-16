@@ -49,6 +49,10 @@ icon: lucide/scroll-text
 -   **FIX**: `CustomSelectors` now accepts `ignore` and `flags`, which apply to the selectors it compiles.
 -   **FIX**: Improve performance of compound selectors with more than one pseudo-class that holds a selector, such as
     `:is()`, `:not()`, `:has()`, `:checked`, or a custom selector, by stopping at the first one that does not match.
+-   **FIX**: `:disabled` and `:enabled` now follow the current HTML rules for `option` and `optgroup`, which allow a
+    wrapper like a `div` around an `option`. An `option` is now disabled by the nearest `optgroup` it is in, not only
+    by a parent `optgroup`, and a disabled `select` no longer disables an `option` or `optgroup` that is not one of its
+    own, such as an `option` in a `datalist` in the `select` or, in XHTML, an `option` in another `option`.
 
 ## 4.1.5
 

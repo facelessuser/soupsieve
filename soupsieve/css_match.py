@@ -74,6 +74,11 @@ AUTO_DIR_IGNORED_ELEMENTS = frozenset(('bdi', 'script', 'style', 'textarea'))
 DIR_FLAGS = ct.SEL_DIR_LTR | ct.SEL_DIR_RTL
 RANGES = ct.SEL_IN_RANGE | ct.SEL_OUT_OF_RANGE
 
+# Steps of the search for what disables an `option` or `optgroup`
+DISABLED_OPTION = 0
+DISABLED_GROUP = 1
+DISABLED_FIELDSET = 2
+
 DIR_MAP = {
     'ltr': ct.SEL_DIR_LTR,
     'rtl': ct.SEL_DIR_RTL,
@@ -790,6 +795,7 @@ class CSSMatch(_DocumentNav):
         self.edit_cache: dict[int, bool] = {}
         self.tree_cache: dict[int, bs4.Tag] = {}
         self.select_cache: dict[int, bs4.Tag | None] = {}
+        self.disabled_cache: dict[int, bool] = {}
         self.index_cache: dict[int, dict[int, int]] = {}
         self.form_cache: dict[int, TreeForms] = {}
         self.option_cache: dict[int, dict[int, bool]] = {}
@@ -838,6 +844,7 @@ class CSSMatch(_DocumentNav):
         self.edit_cache.clear()
         self.tree_cache.clear()
         self.select_cache.clear()
+        self.disabled_cache.clear()
         self.index_cache.clear()
         self.form_cache.clear()
         self.option_cache.clear()
@@ -2009,6 +2016,86 @@ class CSSMatch(_DocumentNav):
         selected = self.get_options(parent).get(id(el)) if parent is not None else None
         return self.get_attribute_by_name(el, 'selected') is not None if selected is None else selected
 
+    def match_disabled_option(self, el: bs4.Tag) -> bool:
+        """
+        Match an `option` or `optgroup` that the nearest `optgroup` or `select` it is in disables.
+
+        An `option` is in the nearest `optgroup` above it, even through a wrapper like a `div`, and both are in the
+        nearest `select`. A `select`, `hr`, or `datalist` ends the search. In XML, so does an `option` above either
+        of them, or an `optgroup` above an `optgroup` or above the nearest `optgroup` of an `option`. Elsewhere, a
+        nested `option` or `optgroup` can only have come from a parser that doesn't follow the HTML specification,
+        so it is treated as a sibling, as when finding the options of a `select`.
+
+        A `select` without a `disabled` attribute is still disabled by a disabled `fieldset` it is in, unless it is
+        in the first `legend` of that `fieldset`, so the search goes on above the `select` to look for one.
+
+        The search is done in steps: looking for the nearest `optgroup` of an `option`, looking for the `select`
+        past it (where an `optgroup` starts), and looking for a disabled `fieldset` past the `select`. Where the
+        search goes from an element depends only on the element and the step, and searches that share ancestors
+        share the rest of the search, so the result is cached for each element and step.
+
+        https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-disabled
+        https://html.spec.whatwg.org/multipage/semantics-other.html#concept-element-disabled
+        """
+
+        step = DISABLED_OPTION if self.get_tag(el) == 'option' else DISABLED_GROUP
+        disabled = False
+        visited: list[int] = []
+        node = el
+        parent = self.get_parent(node)
+        # No other search goes through the element itself, so only its ancestors are cached.
+        while parent is not None:
+            name = self.get_tag(parent) if self.is_html_tag(parent) else None
+            if step == DISABLED_FIELDSET:
+                if (
+                    name == 'fieldset' and self.get_attribute_by_name(parent, 'disabled') is not None and
+                    not self.is_first_legend(node)
+                ):
+                    disabled = True
+                    break
+            elif name == 'select':
+                if self.get_attribute_by_name(parent, 'disabled') is not None:
+                    disabled = True
+                    break
+                step = DISABLED_FIELDSET
+            elif name in ('hr', 'datalist'):
+                break
+            elif name == 'optgroup' and step == DISABLED_OPTION:
+                if self.get_attribute_by_name(parent, 'disabled') is not None:
+                    disabled = True
+                    break
+                step = DISABLED_GROUP
+            elif name in ('option', 'optgroup') and self.is_xml:
+                break
+            node = parent
+            key = id(node) << 2 | step
+            if key in self.disabled_cache:
+                disabled = self.disabled_cache[key]
+                break
+            visited.append(key)
+            parent = self.get_parent(node)
+
+        if self.enable_cache:
+            for key in visited:
+                self.disabled_cache[key] = disabled
+        return disabled
+
+    def is_first_legend(self, el: bs4.Tag) -> bool:
+        """
+        Check if an element is the first `legend` among its siblings.
+
+        Search back only to the previous `legend`, so checking every `legend` of a parent takes linear time.
+        """
+
+        if self.get_tag(el) != 'legend' or not self.is_html_tag(el):
+            return False
+        sibling = self.get_previous_tag(el)
+        while sibling is not None:
+            if self.get_tag(sibling) == 'legend' and self.is_html_tag(sibling):
+                return False
+            sibling = self.get_previous_tag(sibling)
+        return True
+
     def match_lang(self, el: bs4.Tag, langs: tuple[ct.SelectorLang, ...]) -> bool:
         """Match languages."""
 
@@ -2517,6 +2604,9 @@ class CSSMatch(_DocumentNav):
                 if selector.flags & ct.SEL_CHECKED and not (
                     self.match_checked_option(el) if self.get_tag(el) == 'option' else self.match_checked_radio(el)
                 ):
+                    continue
+                # Validate that an ancestor `optgroup` or `select` disables the `option` or `optgroup`.
+                if selector.flags & ct.SEL_DISABLED and not self.match_disabled_option(el):
                     continue
                 # Validate element directionality
                 if selector.flags & DIR_FLAGS and not self.match_dir(el, selector.flags & DIR_FLAGS):

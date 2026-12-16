@@ -231,3 +231,89 @@ class TestDisabled(util.TestCase):
             ['2', '3', '4', '5'],
             flags=util.HTML
         )
+
+    def test_disabled_optgroup_wrapper(self):
+        """Test `:disabled` selects an `option` in a disabled `optgroup` through a wrapper, but not past a boundary."""
+
+        self.assert_selector(
+            """
+            <form>
+            <select>
+              <optgroup id="0" disabled>
+                <div><option id="1"></option></div>
+                <option id="2"></option>
+              </optgroup>
+              <optgroup id="3">
+                <div><option id="4"></option></div>
+              </optgroup>
+            </select>
+            <optgroup id="5" disabled>
+              <span><option id="6"></option></span>
+              <datalist id="7"><option id="8"></option></datalist>
+              <div><select id="9"><option id="10"></option></select></div>
+            </optgroup>
+            </form>
+            """,
+            ":disabled",
+            ['0', '1', '2', '5', '6'],
+            flags=util.HTML
+        )
+
+    def test_disabled_nesting_xhtml(self):
+        """
+        Test `:disabled` with an `option` or `optgroup` nested in another element in XHTML.
+
+        Only the nearest `optgroup` of an `option` disables it, and an `option` or an `optgroup` that is nested
+        in another `option` or `optgroup`, or in a `hr` or `datalist`, is not in the `select`.
+        """
+
+        markup = self.wrap_xhtml("""
+        <select id="0" disabled="disabled">
+          <optgroup id="1">
+            <option id="2"/>
+            <optgroup id="3"><option id="4"/></optgroup>
+          </optgroup>
+          <option id="5">
+            <optgroup id="6"/>
+            <option id="7"/>
+          </option>
+          <hr><option id="8"/></hr>
+          <datalist id="9"><option id="10"/></datalist>
+        </select>
+        <optgroup id="11" disabled="disabled">
+          <optgroup id="12"><option id="13"/></optgroup>
+          <option id="14"><option id="15"/></option>
+        </optgroup>
+        <optgroup id="16">
+          <select id="17"><option id="18"/></select>
+        </optgroup>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":disabled",
+            ['0', '1', '2', '5', '11', '14'],
+            flags=util.XHTML
+        )
+
+    def test_disabled_option_in_legend(self):
+        """Test `:disabled` with an `option` in the first or a later `legend` of a disabled `fieldset`."""
+
+        self.assert_selector(
+            """
+            <form>
+            <fieldset id="0" disabled>
+              <div></div>
+              <legend>
+                <select id="1"><optgroup id="2"><option id="3"></option></optgroup></select>
+              </legend>
+              <legend>
+                <select id="4"><optgroup id="5"><option id="6"></option></optgroup></select>
+              </legend>
+            </fieldset>
+            </form>
+            """,
+            ":disabled",
+            ['0', '4', '5', '6'],
+            flags=util.HTML
+        )

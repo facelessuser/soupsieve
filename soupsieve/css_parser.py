@@ -257,6 +257,7 @@ FLG_PLACEHOLDER_SHOWN = 0x200
 FLG_FORGIVE = 0x400
 FLG_EDITABLE = 0x800
 FLG_CHECKED = 0x1000
+FLG_DISABLED = 0x2000
 
 # Maximum cached patterns to store
 _MAXCACHE = 500
@@ -564,6 +565,7 @@ class _SelectorContext:
         self.is_forgive = bool(flags & FLG_FORGIVE)
         self.is_editable = bool(flags & FLG_EDITABLE)
         self.is_checked = bool(flags & FLG_CHECKED)
+        self.is_disabled = bool(flags & FLG_DISABLED)
 
         # The algorithm for relative selectors require an initial selector in the selector list
         if self.is_relative:
@@ -574,7 +576,8 @@ class _SelectorContext:
 
         for name in (
             'is_pseudo', 'is_open', 'is_relative', 'is_not', 'is_html', 'is_default', 'is_indeterminate',
-            'is_in_range', 'is_out_of_range', 'is_placeholder_shown', 'is_forgive', 'is_editable', 'is_checked'
+            'is_in_range', 'is_out_of_range', 'is_placeholder_shown', 'is_forgive', 'is_editable', 'is_checked',
+            'is_disabled'
         ):
             if getattr(self, name):
                 print(f'    {name}: True')
@@ -669,17 +672,17 @@ CSS_INDETERMINATE = CSSPattern(
 CSS_DISABLED = CSSPattern(
     '''
     html|*:is(input, button, select, textarea, fieldset, optgroup, option, fieldset)[disabled],
-    html|optgroup[disabled] > html|option,
     html|fieldset[disabled] > html|*:is(input, button, select, textarea, fieldset),
     html|fieldset[disabled] >
         html|*:not(legend:nth-of-type(1)) html|*:is(input, button, select, textarea, fieldset),
-    html|*:is(
-        html|select[disabled],
-        html|fieldset[disabled] > html|select,
-        html|fieldset[disabled] > html|*:not(legend:nth-of-type(1)) html|select
-    ) html|*:is(optgroup, option)
+
+    /*
+    This pattern must be at the end.
+    Special logic is applied to the last selector.
+    */
+    html|*:is(optgroup, option)
     ''',
-    FLG_PSEUDO | FLG_HTML
+    FLG_PSEUDO | FLG_HTML | FLG_DISABLED
 )
 # CSS pattern for `:enabled`
 CSS_ENABLED = CSSPattern(
@@ -1508,6 +1511,8 @@ class CSSParser:
             selectors[-1].flags = ct.SEL_EDITABLE
         if ctx.is_checked:
             selectors[-1].flags = ct.SEL_CHECKED
+        if ctx.is_disabled:
+            selectors[-1].flags = ct.SEL_DISABLED
 
         # Return selector list
         return ct.SelectorList([s.freeze() for s in selectors], ctx.is_not, ctx.is_html, self.count - ctx.count)

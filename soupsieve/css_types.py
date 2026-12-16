@@ -32,6 +32,7 @@ SEL_DEFINED = 0x200
 SEL_PLACEHOLDER_SHOWN = 0x400
 SEL_EDITABLE = 0x800
 SEL_CHECKED = 0x1000
+SEL_DISABLED = 0x2000
 
 
 def _repr_expand(value: Any) -> bool:  # pragma: no cover
