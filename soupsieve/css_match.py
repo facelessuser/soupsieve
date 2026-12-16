@@ -2009,6 +2009,63 @@ class CSSMatch(_DocumentNav):
         selected = self.get_options(parent).get(id(el)) if parent is not None else None
         return self.get_attribute_by_name(el, 'selected') is not None if selected is None else selected
 
+    def match_disabled_option(self, el: bs4.Tag) -> bool:
+        """
+        Match an `option` or `optgroup` that the nearest `optgroup` or `select` it is in disables.
+
+        An `option` is in the nearest `optgroup` above it, even through a wrapper like a `div`, and both are in the
+        nearest `select`. A `select`, `hr`, or `datalist` ends the search. In XML, so does an `option` above either
+        of them, or an `optgroup` above an `optgroup` or above the nearest `optgroup` of an `option`. Elsewhere, a
+        nested `option` or `optgroup` can only have come from a parser that doesn't follow the HTML specification,
+        so it is treated as a sibling, as when finding the options of a `select`.
+
+        https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-disabled
+        """
+
+        is_option = self.get_tag(el) == 'option'
+        in_group = False
+        parent = self.get_parent(el)
+        while parent is not None:
+            name = self.get_tag(parent) if self.is_html_tag(parent) else None
+            if name == 'select':
+                return self.is_actually_disabled(parent)
+            if name in ('hr', 'datalist'):
+                break
+            if name == 'optgroup' and is_option and not in_group:
+                if self.get_attribute_by_name(parent, 'disabled') is not None:
+                    return True
+                in_group = True
+            elif name in ('option', 'optgroup') and self.is_xml:
+                break
+            parent = self.get_parent(parent)
+        return False
+
+    def is_actually_disabled(self, el: bs4.Tag) -> bool:
+        """Check if a form control is disabled directly or by a disabled `fieldset` outside its first `legend`."""
+
+        if self.get_attribute_by_name(el, 'disabled') is not None:
+            return True
+        child = el
+        parent = self.get_parent(child)
+        while parent is not None:
+            if (
+                self.get_tag(parent) == 'fieldset' and
+                self.is_html_tag(parent) and
+                self.get_attribute_by_name(parent, 'disabled') is not None
+            ):
+                legend = next(
+                    (
+                        tag for tag in self.get_tag_children(parent)
+                        if self.get_tag(tag) == 'legend' and self.is_html_tag(tag)
+                    ),
+                    None
+                )
+                if child is not legend:
+                    return True
+            child = parent
+            parent = self.get_parent(child)
+        return False
+
     def match_lang(self, el: bs4.Tag, langs: tuple[ct.SelectorLang, ...]) -> bool:
         """Match languages."""
 
@@ -2519,6 +2576,9 @@ class CSSMatch(_DocumentNav):
                 if selector.flags & ct.SEL_CHECKED and not (
                     self.match_checked_option(el) if self.get_tag(el) == 'option' else self.match_checked_radio(el)
                 ):
+                    continue
+                # Validate that an ancestor `optgroup` or `select` disables the `option` or `optgroup`.
+                if selector.flags & ct.SEL_DISABLED and not self.match_disabled_option(el):
                     continue
                 # Validate element directionality
                 if selector.flags & DIR_FLAGS and not self.match_dir(el, selector.flags & DIR_FLAGS):

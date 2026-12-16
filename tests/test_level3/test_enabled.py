@@ -196,3 +196,27 @@ class TestEnabled(util.TestCase):
             ['0', '1', '6'],
             flags=util.HTML
         )
+
+    def test_enable_optgroup_wrapper(self):
+        """Test `:enabled` skips an `option` in a disabled `optgroup` through a wrapper, but not past a boundary."""
+
+        self.assert_selector(
+            """
+            <form>
+            <select id="0">
+              <optgroup id="1" disabled>
+                <div><option id="2"></option></div>
+              </optgroup>
+              <optgroup id="3">
+                <div><option id="4"></option></div>
+              </optgroup>
+            </select>
+            <optgroup id="5" disabled>
+              <datalist><option id="6"></option></datalist>
+            </optgroup>
+            </form>
+            """,
+            ":enabled",
+            ['0', '3', '4', '6'],
+            flags=util.HTML
+        )
