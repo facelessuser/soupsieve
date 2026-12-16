@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: `:lang()` now uses `xml:lang` on HTML elements in XHTML documents, where it was ignored, and gives it
+    precedence over `lang`, as the HTML specification does for every element. `<p xml:lang="fr">` now matches
+    `:lang(fr)`, and `<p xml:lang="fr" lang="en">` matches `:lang(fr)` rather than `:lang(en)`.
 -   **FIX**: `:placeholder-shown` now matches an `input` or `textarea` whose `placeholder` is empty, such as
     `<input placeholder="">`, when it has no value. The HTML specification has user agents show the placeholder
     whenever the value is empty, whatever the placeholder holds, and Chrome, Firefox, and Safari all match it.
