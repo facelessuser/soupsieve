@@ -556,13 +556,8 @@ class TestLang(util.TestCase):
         )
 
     def test_language_in_xhtml_without_html_style_lang(self):
-        """
-        Test language in XHTML.
+        """Test that `xml:lang` sets the language of HTML elements in XHTML."""
 
-        HTML namespace elements must use HTML style language.
-        """
-
-        # XHTML language: `lang`
         markup = """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN"
@@ -594,9 +589,34 @@ class TestLang(util.TestCase):
         self.assert_selector(
             markup,
             "p:lang(de-DE)",
-            [],
+            ['1', '2', '3', '4', '5', '6'],
             flags=util.XHTML
         )
+
+    def test_xml_style_language_precedence_in_xhtml(self):
+        """Test that `xml:lang` takes precedence over `lang` on HTML elements in XHTML, even when it is empty."""
+
+        markup = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+        <head>
+        </head>
+        <body>
+        <div lang="fr" xml:lang="de">
+            <p id="1"></p>
+        </div>
+        <p id="2" xml:lang="de" lang="fr"></p>
+        <p id="3" lang="fr" xml:lang=""></p>
+        <p id="4" lang="fr"></p>
+        <p id="5"></p>
+        </body>
+        </html>
+        """
+
+        self.assert_selector(markup, "p:lang(de)", ['1', '2'], flags=util.XHTML)
+        self.assert_selector(markup, "p:lang(fr)", ['4'], flags=util.XHTML)
+        self.assert_selector(markup, "p:lang(en)", ['5'], flags=util.XHTML)
+        self.assert_selector(markup, "p:lang('')", ['3'], flags=util.XHTML)
 
     def test_language_shared_ancestors(self):
         """Test that the language of an ancestor does not leak into elements that have another language."""

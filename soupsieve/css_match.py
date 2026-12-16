@@ -2078,25 +2078,23 @@ class CSSMatch(_DocumentNav):
             if key in self.lang_cache:
                 return self.lang_cache[key]
             visited.append(key)
-            has_html_ns = self.has_html_ns(parent)
-            # SVG elements also use a `lang` attribute in no namespace, but `xml:lang` takes precedence.
-            has_svg_ns = has_ns and getattr(parent, 'namespace', None) == NS_SVG
-            svg_lang = None
+            # A `lang` attribute in the XML namespace (`xml:lang`) sets the language of any element, including HTML
+            # elements in XHTML, and takes precedence over a `lang` attribute in no namespace, which only HTML and
+            # SVG elements use.
+            uses_lang = self.get_tag_ns(parent) in (NS_XHTML, NS_SVG)
+            lang = None
             for k, v in self.iter_attributes(parent):
                 attr_ns, attr = self.split_namespace(parent, k)
                 if (
-                    ((not has_ns or has_html_ns) and (self.lower(k) if not self.is_xml else k) == 'lang') or
-                    (
-                        has_ns and not has_html_ns and attr_ns == NS_XML and
-                        (self.lower(attr) if not self.is_xml and attr is not None else attr) == 'lang'
-                    )
+                    has_ns and attr_ns == NS_XML and
+                    (self.lower(attr) if not self.is_xml and attr is not None else attr) == 'lang'
                 ):
                     found_lang = v
                     break
-                if has_svg_ns and attr_ns is None and (self.lower(k) if not self.is_xml else k) == 'lang':
-                    svg_lang = v
+                if uses_lang and attr_ns is None and (self.lower(k) if not self.is_xml else k) == 'lang':
+                    lang = v
             if found_lang is None:
-                found_lang = svg_lang
+                found_lang = lang
             last = parent
             parent = self.get_parent(parent)
 
