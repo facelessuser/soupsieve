@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: `:placeholder-shown` no longer removes line breaks from the value of a `number` input before checking that
+    it is a valid floating-point number. Only text-like inputs remove them, so a `number` value with a line break, such
+    as `value="7&#10;"`, is not valid and is emptied, showing the placeholder, as in Chrome, Firefox, and Safari.
 -   **FIX**: `:lang()` now uses `xml:lang` on HTML elements in XHTML documents, where it was ignored, and gives it
     precedence over `lang`, as the HTML specification does for every element. `<p xml:lang="fr">` now matches
     `:lang(fr)`, and `<p xml:lang="fr" lang="en">` matches `:lang(fr)` rather than `:lang(en)`.
