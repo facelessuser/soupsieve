@@ -602,6 +602,12 @@ class TestSoupSieve(util.TestCase):
         # Only names of the length of `p` are lowered, as matching would, so the other names are never cached.
         self.assertLessEqual(set(matcher.lower_cache), {'p'})
 
+    @util.requires_lxml
+    def test_select_skips_tag_names_exactly_in_xml(self):
+        """Test that skipping elements by tag name in `select()` compares names exactly in XML."""
+
+        from bs4 import BeautifulSoup
+
         # In XML, names are compared exactly, so a name that differs only in case is skipped.
         soup = BeautifulSoup('<root><P/><q/><p/></root>', 'xml')
         matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
