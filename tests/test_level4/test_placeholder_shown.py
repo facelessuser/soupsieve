@@ -10,12 +10,12 @@ class TestPlaceholderShown(util.TestCase):
         """Test placeholder shown."""
 
         markup = """
-        <!-- These have a placeholder. -->
+        <!-- These have a placeholder, even an empty one. -->
         <input id="0" placeholder="This is some text">
         <textarea id="1" placeholder="This is some text"></textarea>
-
-        <!-- These do not have a placeholder. -->
         <input id="2" placeholder="">
+
+        <!-- This does not have a placeholder. -->
         <input id="3">
 
         <!-- All types that should register has having a placeholder. -->
@@ -67,7 +67,36 @@ class TestPlaceholderShown(util.TestCase):
         self.assert_selector(
             markup,
             ":placeholder-shown",
-            ['0', '1', '4', '5', '6', '7', '8', '9', '10', '11', '12', '28', '32'],
+            ['0', '1', '2', '4', '5', '6', '7', '8', '9', '10', '11', '12', '28', '32'],
+            flags=util.HTML
+        )
+
+    def test_placeholder_shown_empty_placeholder(self):
+        """Test that an empty placeholder is shown when there is no value, as in browsers."""
+
+        markup = """
+        <!-- An empty placeholder is still shown. -->
+        <input id="0" placeholder="">
+        <input id="1" placeholder>
+        <input id="2" type="search" placeholder="">
+        <input id="3" type="password" placeholder="">
+        <input id="4" type="text" placeholder="" value="">
+        <textarea id="5" placeholder=""></textarea>
+        <textarea id="6" placeholder></textarea>
+
+        <!-- A value still hides it. -->
+        <input id="7" placeholder="" value="Actual value">
+        <textarea id="8" placeholder="">Value</textarea>
+
+        <!-- Types that don't take a placeholder still don't match. -->
+        <input id="9" type="checkbox" placeholder="">
+        <input id="10" type="date" placeholder="">
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '1', '2', '3', '4', '5', '6'],
             flags=util.HTML
         )
 
