@@ -2432,7 +2432,9 @@ class CSSMatch(_DocumentNav):
         - An input's value is sanitized first, and the placeholder is shown when the result is
           empty. Text-like inputs drop line breaks, `url` and `email` inputs also drop leading and
           trailing whitespace, and a `number` input empties a value that is not a valid
-          floating-point number, so `value="abc"` still shows the placeholder.
+          floating-point number, so `value="abc"` still shows the placeholder. A `number` input
+          does not drop line breaks, so a value with one, such as `value="7&#10;"`, is not valid and
+          is emptied.
 
         https://html.spec.whatwg.org/multipage/input.html#value-sanitization-algorithm
 
@@ -2450,11 +2452,11 @@ class CSSMatch(_DocumentNav):
         if name == 'input':
             itype = self.get_attribute_keyword(el, 'type')
             value = cast(str, self.get_attribute_by_name(el, 'value', ''))
+            if itype == 'number':
+                return Inputs.parse_value(itype, value) is None
             value = value.replace('\r', '').replace('\n', '')
             if itype in ('url', 'email'):
                 value = value.strip(' \t\f')
-            elif itype == 'number' and Inputs.parse_value(itype, value) is None:
-                value = ''
             return value == ''
 
         # This is checked for every element before the rest of the pattern, so only get the text of a `textarea`.

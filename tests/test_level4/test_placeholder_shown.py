@@ -155,6 +155,34 @@ class TestPlaceholderShown(util.TestCase):
             flags=util.HTML
         )
 
+    def test_placeholder_shown_number_line_break(self):
+        """Test that line breaks are not removed from a number, so they make it invalid, as in browsers."""
+
+        markup = """
+        <!-- A line break makes a number invalid, so it is removed. -->
+        <input id="0" type="number" placeholder="This is some text" value="7&#10;">
+        <input id="1" type="number" placeholder="This is some text" value="&#10;7">
+        <input id="2" type="number" placeholder="This is some text" value="7&#13;">
+        <input id="3" type="number" placeholder="This is some text" value="&#13;&#10;7">
+        <input id="4" type="number" placeholder="This is some text" value="1&#10;2">
+        <input id="5" type="number" placeholder="This is some text" value="&#10;">
+
+        <!-- A valid number is kept. -->
+        <input id="6" type="number" placeholder="This is some text" value="7">
+        <input id="7" type="number" placeholder="This is some text" value="12">
+
+        <!-- Line breaks are still removed from text-like inputs. -->
+        <input id="8" type="text" placeholder="This is some text" value="7&#10;">
+        <input id="9" type="tel" placeholder="This is some text" value="&#13;&#10;">
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '1', '2', '3', '4', '5', '9'],
+            flags=util.HTML
+        )
+
     def test_placeholder_shown_deeply_nested(self):
         """Test that the text of elements that can't show a placeholder is not checked in a deeply nested document."""
 
