@@ -352,6 +352,27 @@ class TestInRange(util.TestCase):
             flags=util.HTML
         )
 
+    def test_in_range_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="0" type="Number" min="0" max="10" value="5"/>
+        <input id="1" type="Number" min="0" max="10" value="50"/>
+        <input id="2" type="Range" min="0" max="10" value="50"/>
+        <input id="3" type="Date" min="2020-01-01" max="2020-12-31" value="2020-06-01"/>
+        <input id="4" type="Month" min="2020-01" max="2020-12" value="2020-06"/>
+        <input id="5" type="Week" min="2020-W01" max="2020-W52" value="2020-W20"/>
+        <input id="6" type="Time" min="01:00" max="23:00" value="12:00"/>
+        <input id="7" type="DateTime-Local" min="2020-01-01T00:00" max="2020-12-31T00:00" value="2020-06-01T12:00"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":in-range",
+            ['0', '2', '3', '4', '5', '6', '7'],
+            flags=util.XHTML
+        )
+
     def test_in_range_long_year(self):
         """A year with more digits than `int()` will convert is invalid, so it is neither in nor out of range."""
 

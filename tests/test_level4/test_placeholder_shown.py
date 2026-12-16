@@ -117,6 +117,33 @@ class TestPlaceholderShown(util.TestCase):
             flags=util.HTML
         )
 
+    def test_placeholder_shown_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="0" type="Text" placeholder="This is some text"/>
+        <input id="1" type="Number" placeholder="This is some text" value="abc"/>
+        <input id="2" type="CheckBox" placeholder="This is some text"/>
+        <input id="3" type="Search" placeholder="This is some text"/>
+        <input id="4" type="URL" placeholder="This is some text"/>
+        <input id="5" type="Tel" placeholder="This is some text"/>
+        <input id="6" type="Email" placeholder="This is some text"/>
+        <input id="7" type="Password" placeholder="This is some text"/>
+        <input id="8" type="Date" placeholder="This is some text"/>
+        <input id="9" type="Month" placeholder="This is some text"/>
+        <input id="10" type="Week" placeholder="This is some text"/>
+        <input id="11" type="Time" placeholder="This is some text"/>
+        <input id="12" type="DateTime-Local" placeholder="This is some text"/>
+        <input id="13" type="Hidden" placeholder="This is some text"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '1', '3', '4', '5', '6', '7'],
+            flags=util.XHTML
+        )
+
     def test_placeholder_shown_sanitized_value(self):
         """Test that an input's value is sanitized before checking that it is empty."""
 

@@ -294,6 +294,23 @@ class TestChecked(util.TestCase):
             flags=util.XHTML
         )
 
+    def test_checked_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input type="CheckBox" id="1" checked="checked"/>
+        <input type="Radio" name="a" id="2" checked="checked"/>
+        <input type="Radio" id="3" checked="checked"/>
+        <input type="Text" id="4" checked="checked"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":checked",
+            ['1', '2', '3'],
+            flags=util.XHTML
+        )
+
     def test_radio_group_iframe(self):
         """Test that the radio buttons in an `iframe` are in the same radio button group as those outside it."""
 

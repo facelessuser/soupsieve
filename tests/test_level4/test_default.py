@@ -129,6 +129,31 @@ class TestDefault(util.TestCase):
             flags=util.HTML
         )
 
+    def test_default_type_case_xhtml(self):
+        """Test that the `type` of an `input` or `button` is not case sensitive in XHTML, as it is enumerated."""
+
+        markup = self.wrap_xhtml("""
+        <form>
+        <input id="1" type="CheckBox" checked="checked"/>
+        <input id="2" type="Radio" name="a" checked="checked"/>
+        <input id="3" type="Submit"/>
+        <input id="4" type="submit"/>
+        </form>
+        <form>
+        <input id="5" type="Image"/>
+        </form>
+        <form>
+        <button id="6" type="Submit" command="--x" commandfor="y"></button>
+        </form>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":default",
+            ['1', '2', '3', '5', '6'],
+            flags=util.XHTML
+        )
+
     def test_iframe(self):
         """Test with `iframe`."""
 

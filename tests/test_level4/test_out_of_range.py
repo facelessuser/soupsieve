@@ -349,6 +349,22 @@ class TestOutOfRange(util.TestCase):
             flags=util.HTML
         )
 
+    def test_out_of_range_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="0" type="Number" min="0" max="10" value="5"/>
+        <input id="1" type="Number" min="0" max="10" value="50"/>
+        <input id="2" type="Range" min="10" max="0"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            ":out-of-range",
+            ['1', '2'],
+            flags=util.XHTML
+        )
+
     def test_out_of_range_long_year(self):
         """A year with more digits than `int()` will convert is invalid, so it is neither in nor out of range."""
 

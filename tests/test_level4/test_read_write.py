@@ -109,6 +109,48 @@ class TestReadWrite(util.TestCase):
             flags=util.HTML
         )
 
+    def test_read_write_type_case_xhtml(self):
+        """Test that the `type` of an `input` is not case sensitive in XHTML, as it is an enumerated attribute."""
+
+        markup = self.wrap_xhtml("""
+        <input id="0" type="Text"/>
+        <input id="1" type="Number"/>
+        <input id="2" type="CheckBox"/>
+        <input id="3" type="Radio"/>
+        <input id="4" type="Color"/>
+        <input id="5" type="Search"/>
+        <input id="6" type="URL"/>
+        <input id="7" type="Tel"/>
+        <input id="8" type="Email"/>
+        <input id="9" type="Password"/>
+        <input id="10" type="Date"/>
+        <input id="11" type="DateTime-Local"/>
+        <input id="12" type="Month"/>
+        <input id="13" type="Time"/>
+        <input id="14" type="Week"/>
+        <input id="15" type="Hidden"/>
+        <input id="16" type="Range"/>
+        <input id="17" type="File"/>
+        <input id="18" type="Submit"/>
+        <input id="19" type="Image"/>
+        <input id="20" type="Reset"/>
+        <input id="21" type="Button"/>
+        """)
+
+        self.assert_selector(
+            markup,
+            "input:read-write",
+            ['0', '1', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'],
+            flags=util.XHTML
+        )
+
+        self.assert_selector(
+            markup,
+            "input:read-only",
+            ['2', '3', '4', '15', '16', '17', '18', '19', '20', '21'],
+            flags=util.XHTML
+        )
+
     def test_read_write_foreign_contenteditable(self):
         """Test that `contenteditable` is ignored on non-HTML elements, which inherit the state of their parent."""
 
