@@ -3,7 +3,6 @@ from __future__ import annotations
 from enum import Enum
 import copyreg
 from .pretty import pretty
-from . import util
 from typing import Any, Iterator, Pattern, Iterable, Mapping, TypeVar, overload
 
 __all__ = (
@@ -507,7 +506,7 @@ class CustomSelectors(ImmutableDict[str, SelectorList]):
             k = k.replace('\x00', '\ufffd')
             if cp.RE_CUSTOM.match(k) is None:
                 raise cp.SelectorSyntaxError(f"The name '{k}' is not a valid custom pseudo-class name")
-            k = util.ascii_lower(cp.css_unescape(k))
+            k = cp.normalize_name(k)
             if k in self._d:
                 raise KeyError(f'Custom selector {k} was defined twice')
             # Compile value
