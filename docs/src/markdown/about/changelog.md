@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: Avoid counting siblings for elements whose ID does not match an ID in the same compound selector.
 -   **FIX**: In XHTML, `:checked`, `:default`, `:indeterminate`, `:required`, `:optional`, `:read-write`, `:read-only`,
     `:placeholder-shown`, `:in-range`, and `:out-of-range` now match the `type` of an `input` or `button` without case
     sensitivity, as the HTML specification does for an enumerated attribute in any document. A checked

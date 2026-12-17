@@ -2569,13 +2569,13 @@ class CSSMatch(_DocumentNav):
                 # Verify element is an editing host or editable
                 if selector.flags & ct.SEL_EDITABLE and not self.match_editable(el):
                     continue
+                # Rule out a mismatched ID before counting siblings.
+                if selector.ids and not self.match_id(el, selector.ids):
+                    continue
                 # Verify `nth` matches
                 if selector.nth and not (yield from self.match_nth(el, selector.nth)):
                     continue
                 if selector.flags & ct.SEL_EMPTY and not self.match_empty(el):
-                    continue
-                # Verify id matches
-                if selector.ids and not self.match_id(el, selector.ids):
                     continue
                 # Verify classes match
                 if selector.classes and not self.match_classes(el, selector.classes):

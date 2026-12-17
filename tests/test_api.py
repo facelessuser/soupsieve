@@ -422,6 +422,19 @@ class TestSoupSieve(util.TestCase):
                 sv.filter(selector, nodes), [node for node in nodes if sv.match(selector, node)], selector
             )
 
+    def test_nth_after_id(self):
+        """Only check the position of elements with a matching ID, but count all matching siblings."""
+
+        from bs4 import BeautifulSoup
+        from unittest import mock
+
+        soup = BeautifulSoup('<ul><li></li><li id="hit"></li><li></li></ul>', 'html.parser')
+        nth = sv.css_match.CSSMatch.match_nth
+        for selector in ('li#hit:nth-child(2 of li)', 'li#hit:nth-last-child(2)'):
+            with mock.patch.object(sv.css_match.CSSMatch, 'match_nth', autospec=True, side_effect=nth) as check:
+                self.assertEqual(sv.select(selector, soup), [soup.find(id='hit')])
+            self.assertEqual(check.call_count, 1)
+
     def test_filter_list_top_level_linear(self):
         """Test that filtering the tags of a fragment with many top level elements counts each sibling once."""
 
