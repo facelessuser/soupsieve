@@ -11,7 +11,8 @@ might not stick around.
 ## `#!css :any-link`:material-language-html5:{: title="HTML" data-md-color-primary="orange" .icon} {:#:any-link}
 
 Selects every `#!html <a>`, or `#!html <area>` element that has an `href` attribute, independent of
-whether it has been visited.
+whether it has been visited. An SVG `#!html <a>` element in an HTML or XHTML document is a link as well, when it has an
+`href` or `xlink:href` attribute.
 
 /// tab | Syntax
 ```css
@@ -811,7 +812,8 @@ soup.select('span:last-of-type')
 ## `#!css :link`:material-language-html5:{: title="HTML" data-md-color-primary="orange" .icon} {:#:link}
 
 Selects a link (every `#!html <a>` and `#!html <area>` element with an `href` attribute) that has not
-yet been visited.
+yet been visited. An SVG `#!html <a>` element in an HTML or XHTML document is a link as well, when it has an `href` or
+`xlink:href` attribute.
 
 Since Beautiful Soup does not have *visited* states, this will match all links, essentially making the behavior the same
 as `#!css :any-link`.

@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: `:link` and `:any-link` now match an SVG `a` element that has an `href` or `xlink:href` attribute in an
+    HTML or XHTML document, as browsers do. A parser that keeps namespaces, such as `html5lib`, puts the element in
+    the SVG namespace, where it was never treated as a link.
 -   **FIX**: A name given in `ignore` is now compared as the selector parser reads a pseudo-class name: a null is
     replaced with `U+FFFD` and only ASCII letters are lowered. A name with a non-ASCII letter, such as
     `:--Überschrift`, was lowered with full Unicode case folding, so it did not disallow the pseudo-class it
