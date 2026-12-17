@@ -95,7 +95,7 @@ class TestAnyLink(util.TestCase):
         )
 
     def test_anylink_svg_upper_xlink(self):
-        """Test that the HTML parser lowers `XLINK:HREF` on an SVG `a` and puts it in the XLink namespace."""
+        """Test that the HTML parser lowers `XLINK:HREF` on an SVG `a` and puts it in the `XLink` namespace."""
 
         self.assert_selector(
             '<svg><a id="svg-xlink-upper" XLINK:HREF="#frag">Link</a></svg>',
