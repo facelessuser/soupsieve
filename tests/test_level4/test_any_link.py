@@ -14,16 +14,24 @@ class TestAnyLink(util.TestCase):
     </div>
     """
 
+    # Some of these only differ between HTML and XHTML: the HTML parser lowers names and does not bind prefixes
+    # other than `xlink`, while XML is case sensitive and binds any prefix to its namespace. The expected results
+    # match Chrome, Firefox, and Safari.
     MARKUP_SVG = """
-    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+         xmlns:l="http://www.w3.org/1999/xlink" xmlns:other="urn:other">
     <a id="svg-href" href="#frag">Link</a>
     <a id="svg-xlink" xlink:href="#frag">Link</a>
     <a id="svg-empty" href="">Link</a>
+    <a id="svg-upper" HREF="#frag">Link</a>
+    <a id="svg-prefix" l:href="#frag">Link</a>
+    <a id="svg-other-ns" other:href="#frag">Link</a>
     <a id="svg-none">Placeholder text.</a>
     <g id="svg-g" href="#frag"></g>
     </svg>
     <math xmlns="http://www.w3.org/1998/Math/MathML"><mi id="math-mi" href="#frag">x</mi></math>
     <a id="html-href" href="#frag">Link</a>
+    <a id="html-xlink" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#frag">Link</a>
     """
 
     def test_anylink(self):
@@ -72,18 +80,28 @@ class TestAnyLink(util.TestCase):
         self.assert_selector(
             self.MARKUP_SVG,
             ":any-link",
-            ["svg-href", "svg-xlink", "svg-empty", "html-href"],
+            ["svg-href", "svg-xlink", "svg-empty", "svg-upper", "html-href"],
             flags=util.HTML5
         )
 
     def test_anylink_svg_xhtml(self):
-        """Test that an SVG `a` with `href` or `xlink:href` is a link in XHTML."""
+        """Test that an SVG `a` with `href` or `xlink:href` is a link in XHTML, where names are case sensitive."""
 
         self.assert_selector(
             self.wrap_xhtml(self.MARKUP_SVG),
             ":any-link",
-            ["svg-href", "svg-xlink", "svg-empty", "html-href"],
+            ["svg-href", "svg-xlink", "svg-empty", "svg-prefix", "html-href"],
             flags=util.XHTML
+        )
+
+    def test_anylink_svg_upper_xlink(self):
+        """Test that the HTML parser lowers `XLINK:HREF` on an SVG `a` and puts it in the XLink namespace."""
+
+        self.assert_selector(
+            '<svg><a id="svg-xlink-upper" XLINK:HREF="#frag">Link</a></svg>',
+            ":any-link",
+            ["svg-xlink-upper"],
+            flags=util.HTML5
         )
 
     def test_not_anylink_svg(self):
@@ -92,6 +110,16 @@ class TestAnyLink(util.TestCase):
         self.assert_selector(
             self.MARKUP_SVG,
             "[id]:not(:any-link)",
-            ["svg-none", "svg-g", "math-mi"],
+            ["svg-prefix", "svg-other-ns", "svg-none", "svg-g", "math-mi", "html-xlink"],
             flags=util.HTML5
+        )
+
+    def test_not_anylink_svg_xhtml(self):
+        """Test that, in XHTML, `HREF` and an `href` in another namespace do not make an SVG `a` a link."""
+
+        self.assert_selector(
+            self.wrap_xhtml(self.MARKUP_SVG),
+            "[id]:not(:any-link)",
+            ["svg-upper", "svg-other-ns", "svg-none", "svg-g", "math-mi", "html-xlink"],
+            flags=util.XHTML
         )
