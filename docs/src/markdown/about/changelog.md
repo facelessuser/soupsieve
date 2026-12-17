@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: A name given in `ignore` is now compared as the selector parser reads a pseudo-class name: a null is
+    replaced with `U+FFFD` and only ASCII letters are lowered. A name with a non-ASCII letter, such as
+    `:--Überschrift`, was lowered with full Unicode case folding, so it did not disallow the pseudo-class it
+    names and disallowed `:--überschrift` instead, and a name with a null disallowed nothing.
 -   **FIX**: In XHTML, `:checked`, `:default`, `:indeterminate`, `:required`, `:optional`, `:read-write`, `:read-only`,
     `:placeholder-shown`, `:in-range`, and `:out-of-range` now match the `type` of an `input` or `button` without case
     sensitivity, as the HTML specification does for an enumerated attribute in any document. A checked

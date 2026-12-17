@@ -867,9 +867,14 @@ class CSSParser:
         self.debug = self.flags & util.DEBUG
         self.nostrict = self.flags & util.NOSTRICT
         self.custom = custom
-        # Names are compared as the parser recognizes pseudo-classes: with CSS escapes resolved and ASCII letters in
-        # lowercase. Otherwise, writing a name with an escape, such as `:h\61 s()`, would get past it.
-        self.ignore = frozenset([] if ignore is None else (util.ascii_lower(css_unescape(name)) for name in ignore))
+        # Names are compared as the parser recognizes pseudo-classes: with a null replaced by `U+FFFD`, CSS escapes
+        # resolved, and ASCII letters in lowercase. Otherwise, writing a name with an escape, such as `:h\61 s()`,
+        # would get past it.
+        self.ignore = frozenset(
+            [] if ignore is None else (
+                util.ascii_lower(css_unescape(name.replace('\x00', '\ufffd'))) for name in ignore
+            )
+        )
         self.count = 0
         self.maxsel = max_selectors
 
