@@ -234,6 +234,7 @@ RE_WS = re.compile(WS)
 RE_CUSTOM = re.compile(fr'^{PAT_PSEUDO_CLASS_CUSTOM}\Z', re.X)
 RE_PSEUDO_CLASS_SPECIAL = re.compile(PAT_PSEUDO_CLASS_SPECIAL, re.X)
 RE_PSEUDO_IGNORE = re.compile(PAT_PSEUDO_CLASS, re.X)
+RE_PSEUDO_NAME = re.compile(fr'^:{IDENTIFIER}\Z', re.X)
 
 QUOTED = ("'", '"')
 
@@ -329,6 +330,40 @@ def css_unescape(content: str) -> str:
         replace,
         content[1:-1] if quoted else content
     )
+
+
+def normalize_name(name: str) -> str:
+    r"""
+    Normalize a name the way the parser compares it.
+
+    A null becomes `U+FFFD`, CSS escapes are resolved, and only ASCII letters are lowered. This is the only place
+    this is done, so pseudo-class names in a selector, custom selector names and `ignore` names always agree.
+    It must be applied exactly once to a name, as resolving escapes again can change it: `\5c 61` is `\61`
+    once resolved, and `a` if resolved again.
+    """
+
+    # Most names have neither an escape nor a null, so skip resolving them.
+    if '\\' in name or '\x00' in name:
+        name = css_unescape(name.replace('\x00', '\ufffd'))
+    return util.ascii_lower(name)
+
+
+def normalize_pseudo_names(names: Iterable[str]) -> frozenset[str]:
+    """
+    Normalize the pseudo-class names given to `ignore`.
+
+    A name that is not a pseudo-class name, such as `has` or `:has()`, could never match, so it would silently
+    ignore nothing. As `ignore` is meant to guard against untrusted selectors, raise instead.
+    """
+
+    normalized = set()
+    for name in names:
+        if not isinstance(name, str):
+            raise TypeError(f"'ignore' names must be strings, not {type(name)}")
+        if RE_PSEUDO_NAME.match(name.replace('\x00', '\ufffd')) is None:
+            raise ValueError(f"'{name}' is not a pseudo-class name, such as ':has'")
+        normalized.add(normalize_name(name))
+    return frozenset(normalized)
 
 
 def escape(ident: str) -> str:
@@ -436,7 +471,7 @@ class SpecialPseudoPattern(SelectorPattern):
 
         m = RE_PSEUDO_CLASS_SPECIAL.match(selector, index)
         if m:
-            pattern = self.patterns.get(util.ascii_lower(css_unescape(m.group('name'))))
+            pattern = self.patterns.get(normalize_name(m.group('name')))
             if pattern:
                 return pattern.match(selector, index, flags)
         return None
@@ -876,7 +911,7 @@ class CSSParser:
         self.custom = custom
         # Names are compared as the parser recognizes pseudo-classes: with CSS escapes resolved and ASCII letters in
         # lowercase. Otherwise, writing a name with an escape, such as `:h\61 s()`, would get past it.
-        self.ignore = frozenset([] if ignore is None else (util.ascii_lower(css_unescape(name)) for name in ignore))
+        self.ignore = frozenset() if ignore is None else normalize_pseudo_names(ignore)
         self.count = 0
         self.maxsel = max_selectors
 
@@ -980,7 +1015,7 @@ class CSSParser:
         set it to `None` in the dictionary so we can avoid an infinite loop.
         """
 
-        pseudo = util.ascii_lower(css_unescape(m.group('name')))
+        pseudo = normalize_name(m.group('name'))
         selector = self.custom.get(pseudo) if self.custom is not None else None
         if selector is None:
             raise SelectorSyntaxError(
@@ -1009,7 +1044,7 @@ class CSSParser:
 
         context = None
         complex_pseudo = False
-        pseudo = util.ascii_lower(css_unescape(m.group('name')))
+        pseudo = normalize_name(m.group('name'))
         if m.group('open'):
             complex_pseudo = True
         if complex_pseudo and pseudo in PSEUDO_COMPLEX:
@@ -1092,7 +1127,7 @@ class CSSParser:
             postfix = '_child'
         else:
             postfix = '_type'
-        mdict['name'] = util.ascii_lower(css_unescape(mdict['name']))
+        mdict['name'] = normalize_name(mdict['name'])
         content = util.ascii_lower(cast(str, mdict.get('nth' + postfix)))
         if content == 'even':
             # 2n
@@ -1311,7 +1346,7 @@ class CSSParser:
     def parse_pseudo_contains(self, sel: _Selector, m: Match[str], has_selector: bool) -> bool:
         """Parse contains."""
 
-        pseudo = util.ascii_lower(css_unescape(m.group('name')))
+        pseudo = normalize_name(m.group('name'))
         if pseudo == ":contains":
             warnings.warn(  # noqa: B028
                 "The pseudo class ':contains' is deprecated, ':-soup-contains' should be used moving forward.",
@@ -1379,7 +1414,7 @@ class CSSParser:
             # Handle parts
             if self.ignore:
                 mi = RE_PSEUDO_IGNORE.match(m.group(0))
-                if mi is not None and util.ascii_lower(css_unescape(mi.group('name'))) in self.ignore:
+                if mi is not None and normalize_name(mi.group('name')) in self.ignore:
                     raise SelectorSyntaxError(
                         f"The selector '{mi.group('name')}' at position {m.start(0)}, has been disallowed",
                         self.pattern,

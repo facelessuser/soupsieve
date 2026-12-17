@@ -72,7 +72,9 @@ def compile(  # noqa: A001
         max_selectors = cp.SELECTOR_LIMIT
 
     if ignore is not None:
-        ignore = tuple(i.lower() for i in ignore)
+        # An iterator can only be read once, and the names are part of the cache key. The parser normalizes them,
+        # and doing it here as well would resolve escapes twice.
+        ignore = tuple(ignore)
 
     return cp._cached_css_compile(
         pattern,

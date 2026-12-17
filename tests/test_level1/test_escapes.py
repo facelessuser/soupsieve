@@ -100,5 +100,6 @@ class TestEscapes(util.TestCase):
         self.assertEqual(css_unescape(r'\61/*comment*/'), 'a/*comment*/')
         self.assertEqual(css_unescape(r'\61 /*comment*/'), 'a/*comment*/')
         self.assertEqual(css_unescape('\\61\r\n/*comment*/'), 'a/*comment*/')
-        # Reaching `css_unescape()` through `ignore` must not crash with `ValueError`.
-        self.assertIsNotNone(sv.compile('div', ignore=[r':\61/*comment*/']))
+        # A name in `ignore` with a comment after an escape is not a pseudo-class name, so it is refused as such.
+        with self.assertRaisesRegex(ValueError, 'not a pseudo-class name'):
+            sv.compile('div', ignore=[r':\61/*comment*/'])

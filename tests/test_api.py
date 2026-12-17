@@ -60,6 +60,71 @@ class TestSoupSieve(util.TestCase):
             with self.assertRaises(sv.SelectorSyntaxError, msg=selector):
                 sv.compile(selector, ignore=ignore)
 
+    def test_ignore_names_with_a_null_or_a_non_ascii_letter(self):
+        """Test that a name with a null or a non-ASCII letter is ignored as the parser reads the name."""
+
+        # `:--Uberschrift` and `:--uberschrift`, with `U+00DC` and `U+00FC`.
+        upper = ':--Überschrift'
+        lower = ':--überschrift'
+        custom = {upper: 'h1', lower: 'h2', ':--foo\x00bar': 'p'}
+
+        for ignore, selector in (
+            ([upper], upper),
+            ([lower], lower),
+            ([':--foo\x00bar'], ':--foo\x00bar'),
+            ([':--foo�bar'], ':--foo\x00bar'),
+            ([r':--foo\0 bar'], ':--foo\x00bar')
+        ):
+            sv.purge()
+            with self.subTest(selector=selector), self.assertRaises(sv.SelectorSyntaxError):
+                sv.compile(selector, custom=custom, ignore=ignore)
+
+        # Only ASCII letters are lowered, so these are two different pseudo-classes.
+        sv.purge()
+        sv.compile(lower, custom=custom, ignore=[upper])
+        sv.compile(upper, custom=custom, ignore=[lower])
+
+    def test_names_agree(self):
+        """Test that a name means the same as a custom selector name, an `ignore` name and in a selector."""
+
+        names = (
+            ':--foo', ':--FOO', r':--f\6f o', r':--\66 oo', ':--foo\x00', r':--foo\0 ', ':--foo�',
+            ':--Über', ':--über', r':--\00dc ber', ':--x', r':\--x', r':-\-x'
+        )
+        for defined in names:
+            for used in names:
+                for ignored in names:
+                    with self.subTest(defined=defined, used=used, ignored=ignored):
+                        sv.purge()
+                        same_def = sv.cp.normalize_name(defined) == sv.cp.normalize_name(used)
+                        same_ign = sv.cp.normalize_name(ignored) == sv.cp.normalize_name(used)
+                        try:
+                            custom = sv.CustomSelectors({defined: 'p'})
+                        except sv.SelectorSyntaxError:
+                            continue
+                        try:
+                            sv.compile(used, custom=custom, ignore=[ignored])
+                        except sv.SelectorSyntaxError:
+                            # Blocked when it is ignored, otherwise undefined or not a custom name.
+                            self.assertTrue(same_ign or not same_def)
+                        else:
+                            self.assertTrue(same_def and not same_ign)
+
+    def test_ignore_invalid_names(self):
+        """Test that a name in `ignore` that could never match a pseudo-class is refused."""
+
+        for name in ('has', ':has()', ':has(', ' :has', ':has ', '::before', ':', ''):
+            sv.purge()
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                sv.compile('div:has(p)', ignore=[name])
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                sv.CustomSelectors({':--a': 'p'}, ignore=[name])
+
+        for name in (None, 3, b':has'):
+            sv.purge()
+            with self.subTest(name=name), self.assertRaises(TypeError):
+                sv.compile('div:has(p)', ignore=[name])  # type: ignore[list-item]
+
     def test_ignore_aliases(self):
         """Test that an alias of a pseudo-class must be ignored separately."""
 

@@ -6,8 +6,14 @@ icon: lucide/scroll-text
 ## 4.1.6
 
 -   **FIX**: `:link` and `:any-link` now match an SVG `a` element that has an `href` or `xlink:href` attribute in an
-    HTML or XHTML document, as Chrome does. A parser that keeps namespaces, such as `html5lib`, puts the element in
+    HTML or XHTML document, as browsers do. A parser that keeps namespaces, such as `html5lib`, puts the element in
     the SVG namespace, where it was never treated as a link.
+-   **FIX**: A name given in `ignore` is now compared as the selector parser reads a pseudo-class name: a null is
+    replaced with `U+FFFD` and only ASCII letters are lowered. A name with a non-ASCII letter, such as
+    `:--Überschrift`, was lowered with full Unicode case folding, so it did not disallow the pseudo-class it
+    names and disallowed `:--überschrift` instead, and a name with a null disallowed nothing.
+-   **FIX**: A name given in `ignore` that is not a pseudo-class name, such as `has` or `:has()`, now raises a
+    `ValueError` instead of silently disallowing nothing, and a name that is not a string raises a `TypeError`.
 -   **FIX**: In XHTML, `:checked`, `:default`, `:indeterminate`, `:required`, `:optional`, `:read-write`, `:read-only`,
     `:placeholder-shown`, `:in-range`, and `:out-of-range` now match the `type` of an `input` or `button` without case
     sensitivity, as the HTML specification does for an enumerated attribute in any document. A checked
