@@ -2459,7 +2459,8 @@ class CSSMatch(_DocumentNav):
                 value = value.strip(' \t\f')
             return value == ''
 
-        # This is checked for every element before the rest of the pattern, so only get the text of a `textarea`.
+        # This is checked for every element with a `placeholder` before the type is, so only get the text of a
+        # `textarea`.
         return name == 'textarea' and self.get_text(el) in ('', '\n')
 
     def match_editable(self, el: bs4.Tag) -> bool:
@@ -2551,28 +2552,16 @@ class CSSMatch(_DocumentNav):
                 # We have a un-matchable situation (like `:focus` as you can focus an element in this environment)
                 if selector is ct.Null:
                     continue
+                # Checks are ordered so the cheap ones that most often rule an element out come first, and those
+                # that walk the tree or evaluate nested selectors come last.
                 # Verify tag matches
                 if not self.match_tag(el, selector.tag):
-                    continue
-                # Verify tag is defined
-                if selector.flags & ct.SEL_DEFINED and not self.match_defined(el):
-                    continue
-                # Verify element is root
-                if selector.flags & ct.SEL_ROOT and not self.match_root(el):
                     continue
                 # Verify element is scope
                 if selector.flags & ct.SEL_SCOPE and not self.match_scope(el):
                     continue
-                # Verify element has placeholder shown
-                if selector.flags & ct.SEL_PLACEHOLDER_SHOWN and not self.match_placeholder_shown(el):
-                    continue
-                # Verify element is an editing host or editable
-                if selector.flags & ct.SEL_EDITABLE and not self.match_editable(el):
-                    continue
-                # Verify `nth` matches
-                if selector.nth and not (yield from self.match_nth(el, selector.nth)):
-                    continue
-                if selector.flags & ct.SEL_EMPTY and not self.match_empty(el):
+                # Verify element is root
+                if selector.flags & ct.SEL_ROOT and not self.match_root(el):
                     continue
                 # Verify id matches
                 if selector.ids and not self.match_id(el, selector.ids):
@@ -2583,11 +2572,25 @@ class CSSMatch(_DocumentNav):
                 # Verify attribute(s) match
                 if not self.match_attributes(el, selector.attributes):
                     continue
+                # Verify element has placeholder shown
+                if selector.flags & ct.SEL_PLACEHOLDER_SHOWN and not self.match_placeholder_shown(el):
+                    continue
                 # Verify ranges
                 if selector.flags & RANGES and not self.match_range(el, selector.flags & RANGES):
                     continue
+                if selector.flags & ct.SEL_EMPTY and not self.match_empty(el):
+                    continue
+                # Verify tag is defined
+                if selector.flags & ct.SEL_DEFINED and not self.match_defined(el):
+                    continue
+                # Verify `nth` matches
+                if selector.nth and not (yield from self.match_nth(el, selector.nth)):
+                    continue
                 # Verify language patterns
                 if selector.lang and not self.match_lang(el, selector.lang):
+                    continue
+                # Verify element is an editing host or editable
+                if selector.flags & ct.SEL_EDITABLE and not self.match_editable(el):
                     continue
                 # Verify pseudo selector patterns
                 if selector.selectors and not (yield from self.match_subselectors(el, selector.selectors)):
