@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.6
 
+-   **FIX**: `:link` and `:any-link` now match an SVG `a` element that has an `href` or `xlink:href` attribute in an
+    HTML or XHTML document, as Chrome does. A parser that keeps namespaces, such as `html5lib`, puts the element in
+    the SVG namespace, where it was never treated as a link.
 -   **FIX**: In XHTML, `:checked`, `:default`, `:indeterminate`, `:required`, `:optional`, `:read-write`, `:read-only`,
     `:placeholder-shown`, `:in-range`, and `:out-of-range` now match the `type` of an `input` or `button` without case
     sensitivity, as the HTML specification does for an enumerated attribute in any document. A checked

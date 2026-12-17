@@ -625,8 +625,15 @@ INPUT_TEXT_STATE = (
     '[type=image i], [type=reset i], [type=button i])'
 )
 
-# CSS pattern for `:link` and `:any-link`
-CSS_LINK = CSSPattern('html|*:is(a, area)[href]', FLG_PSEUDO | FLG_HTML)
+# CSS pattern for `:link` and `:any-link`.
+# An SVG `a` is a hyperlink too, and SVG 2 still accepts the older `xlink:href` on it.
+CSS_LINK = CSSPattern(
+    '''
+    html|*:is(a, area)[href],
+    svg|a:is([href], [xlink|href])
+    ''',
+    FLG_PSEUDO | FLG_HTML
+)
 # CSS pattern for `:checked`
 CSS_CHECKED = CSSPattern(
     '''

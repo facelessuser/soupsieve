@@ -49,6 +49,10 @@ if TYPE_CHECKING:  # pragma: no cover
 NS_XHTML = 'http://www.w3.org/1999/xhtml'
 NS_XML = 'http://www.w3.org/XML/1998/namespace'
 NS_SVG = 'http://www.w3.org/2000/svg'
+NS_XLINK = 'http://www.w3.org/1999/xlink'
+
+# Namespaces of the internal selector lists that use the HTML flag.
+INTERNAL_NAMESPACES: dict[str, str] = {'html': NS_XHTML, 'svg': NS_SVG, 'xlink': NS_XLINK}
 
 # Hyphenated names that HTML reserves and does not allow as custom element names.
 RESERVED_CUSTOM_ELEMENT_NAMES = frozenset((
@@ -2543,7 +2547,7 @@ class CSSMatch(_DocumentNav):
         # Internal selector lists that use the HTML flag, will automatically get the `html` namespace.
         if is_html:
             namespaces = self.namespaces
-            self.namespaces = {'html': NS_XHTML}
+            self.namespaces = INTERNAL_NAMESPACES
 
         if not is_html or self.is_html:
             for selector in selectors:
