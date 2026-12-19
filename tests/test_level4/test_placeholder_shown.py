@@ -221,12 +221,77 @@ class TestPlaceholderShown(util.TestCase):
             '<form><ul>' + '<li>' * n + '<input placeholder="a"><textarea placeholder="a"></textarea>',
             'html.parser'
         )
-        get_text = sv.css_match.CSSMatch.get_text
-        for selector, matches in (
-            (':placeholder-shown', 2),
-            (':not(:placeholder-shown)', n + 2),
-            ('form:has(:placeholder-shown)', 1)
+        get_own_text = sv.css_match.CSSMatch.get_own_text
+        for selector, matches, checks in (
+            (':placeholder-shown', 2, 1),
+            (':not(:placeholder-shown)', n + 2, 1),
+            # Stops at the `input`, which is found before the `textarea`.
+            ('form:has(:placeholder-shown)', 1, 0)
         ):
-            with mock.patch.object(sv.css_match.CSSMatch, "get_text", autospec=True, side_effect=get_text) as patched:
+            with mock.patch.object(
+                sv.css_match.CSSMatch, "get_own_text", autospec=True, side_effect=get_own_text
+            ) as patched:
                 self.assertEqual(len(sv.select(selector, soup)), matches)
-            self.assertLessEqual(patched.call_count, 1)
+            self.assertEqual(patched.call_count, checks)
+
+    def test_placeholder_shown_child_elements(self):
+        """Test that only the text directly under a `textarea` is its value."""
+
+        markup = """
+        <html xmlns="http://www.w3.org/1999/xhtml"><body>
+        <textarea id="0" placeholder="This is some text"><b>text</b></textarea>
+        <textarea id="1" placeholder="This is some text"><b>text</b>text</textarea>
+        <textarea id="2" placeholder="This is some text">&#10;<b>text</b></textarea>
+        <textarea id="3" placeholder="This is some text">&#10;<b>text</b>&#10;</textarea>
+        <textarea id="4" placeholder="This is some text"><textarea id="5" placeholder="a">text</textarea></textarea>
+        </body></html>
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '4'],
+            flags=util.XHTML
+        )
+
+    def test_placeholder_shown_xhtml_newline(self):
+        """Test that a new line is content in XHTML, as only an HTML parser drops it."""
+
+        markup = """
+        <html xmlns="http://www.w3.org/1999/xhtml"><body>
+        <textarea id="0" placeholder="This is some text"></textarea>
+        <textarea id="1" placeholder="This is some text">&#10;</textarea>
+        <textarea id="2" placeholder="This is some text">&#10;&#10;</textarea>
+        <textarea id="3" placeholder="This is some text"> </textarea>
+        <textarea id="4" placeholder="This is some text"><!-- comment --></textarea>
+        </body></html>
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['0', '4'],
+            flags=util.XHTML
+        )
+
+    def test_placeholder_shown_nested_textarea(self):
+        """Test that the text of nested `textarea` elements is not checked again for each ancestor."""
+
+        from bs4 import BeautifulSoup
+        from unittest import mock
+
+        n = 32
+        is_content_string = sv.css_match.CSSMatch.is_content_string
+        for text, matches in (('', n), ('a', 0)):
+            soup = BeautifulSoup(
+                '<html xmlns="http://www.w3.org/1999/xhtml"><body>' +
+                f'<textarea placeholder="a">{text}' * n + '</textarea>' * n +
+                '</body></html>',
+                'lxml-xml'
+            )
+            with mock.patch.object(
+                sv.css_match.CSSMatch, "is_content_string", side_effect=is_content_string
+            ) as patched:
+                self.assertEqual(len(sv.select(':placeholder-shown', soup)), matches)
+            # Each `textarea` only checks its own children: at most a text node and another `textarea`.
+            self.assertLessEqual(patched.call_count, 2 * n)
