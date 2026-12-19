@@ -17,9 +17,12 @@ GitHub
 Gitter
 Hashable
 JQuery
+Lukasz
 MERCHANTABILITY
 MathML
+Mikula
 MkDocs
+Monethic
 NONINFRINGEMENT
 Precompile
 PyPI
