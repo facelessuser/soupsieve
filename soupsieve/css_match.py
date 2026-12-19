@@ -1787,7 +1787,7 @@ class CSSMatch(_DocumentNav):
         return match
 
     def get_tree(self, el: bs4.Tag) -> bs4.Tag:
-        """Get the top of the tree that an element is in: its document or `template`."""
+        """Get the document, `template`, or detached element at the top of the tree."""
 
         # Every element visited shares the top of the tree, so cache it to avoid walking the same ancestors again.
         visited: list[int] = []
@@ -1851,9 +1851,12 @@ class CSSMatch(_DocumentNav):
         controls: list[tuple[bs4.Tag, bs4.Tag | None]] = []
         closed: set[int] = set()
         nesting = self.is_xml or self.is_template(tree)
-        stack: list[tuple[bs4.Tag | None, bs4.Tag | None]] = [
-            (el, None) for el in self.get_children(tree, reverse=True, tags=True, template_contents=True)
-        ]
+        # A detached element can itself be a form or a control, so visit it as well as its children.
+        roots = (
+            self.get_children(tree, reverse=True, tags=True, template_contents=True)
+            if self.is_doc(tree) or self.is_template(tree) else (tree,)
+        )
+        stack: list[tuple[bs4.Tag | None, bs4.Tag | None]] = [(el, None) for el in roots]
         while stack:
             el, form = stack.pop()
 
@@ -1878,7 +1881,7 @@ class CSSMatch(_DocumentNav):
             stack.extend((child, form) for child in self.get_tag_children(el, reverse=True))
 
         forms = TreeForms({}, {}, {})
-        connected = not self.is_template(tree)
+        connected = self.is_doc(tree)
         for el, form in controls:
             form_id = self.get_attribute_by_name(el, 'form')
             if connected and form_id is not None:
