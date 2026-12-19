@@ -77,6 +77,24 @@ class TestDefault(util.TestCase):
             flags=util.HTML
         )
 
+    def test_detached_form(self):
+        """Test that a detached form still owns its first submit button."""
+
+        markup = '<form><button id="1"></button><button id="2"></button></form>'
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            form = self.soup(markup, parser).form.extract()
+            self.assertEqual([el['id'] for el in sv.select(':default', form)], ['1'])
+
+    def test_detached_form_attribute(self):
+        """Test that the `form` attribute only applies while connected to a document."""
+
+        markup = '<form><button form="nope" id="1"></button><button id="2"></button></form>'
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            form = self.soup(markup, parser).form
+            self.assertEqual([el['id'] for el in sv.select(':default', form)], ['2'])
+            form.extract()
+            self.assertEqual([el['id'] for el in sv.select(':default', form)], ['1'])
+
     def test_default_submit_buttons(self):
         """
         Test submit buttons that are not `type="submit"`.

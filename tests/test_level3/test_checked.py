@@ -66,6 +66,13 @@ class TestChecked(util.TestCase):
             flags=util.HTML
         )
 
+    def test_detached_radio(self):
+        """Test that a checked radio button is still checked when it is its own tree."""
+
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            el = self.soup('<input type="radio" name="a" checked>', parser).input.extract()
+            self.assertTrue(sv.match(':checked', el))
+
     def test_radio_group_forms(self):
         """Test that radio buttons with the same name in different forms are in different groups."""
 
