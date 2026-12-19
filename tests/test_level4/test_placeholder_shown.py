@@ -274,6 +274,7 @@ class TestPlaceholderShown(util.TestCase):
             flags=util.XHTML
         )
 
+    @util.requires_lxml
     def test_placeholder_shown_nested_textarea(self):
         """Test that the text of nested `textarea` elements is not checked again for each ancestor."""
 
