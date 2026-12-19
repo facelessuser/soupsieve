@@ -7,7 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: Fix `:placeholder-shown` taking quadratic time with nested `textarea` elements, which can be found in XHTML
     documents and in HTML documents parsed with `html.parser` on older Python versions. Only the text directly under a
-    `textarea` is now checked, as the HTML specification does, and the text of any child elements is ignored.
+    `textarea` is now checked, as the HTML specification does, and the text of any child elements is ignored. Found by
+    "Lukasz Mikula of Monethic" (@0xluk3).
 -   **FIX**: `:placeholder-shown` no longer matches a `textarea` that contains only a new line in an XHTML document parsed
     as XML. Only an HTML parser drops a new line at the start of a `textarea`, so browsers treat it as content in XHTML.
 -   **FIX**: `:link` and `:any-link` now match an SVG `a` element that has an `href` or `xlink:href` attribute in an
