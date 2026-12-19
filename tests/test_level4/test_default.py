@@ -95,6 +95,16 @@ class TestDefault(util.TestCase):
             form.extract()
             self.assertEqual([el['id'] for el in sv.select(':default', form)], ['1'])
 
+    def test_detached_valid_form_attribute(self):
+        """Test that a `form` attribute that refers to a form in the same detached tree is not used."""
+
+        markup = '<div><form id="f"></form><button form="f" id="1"></button></div>'
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            div = self.soup(markup, parser).div
+            self.assertEqual([el['id'] for el in sv.select(':default', div)], ['1'])
+            div.extract()
+            self.assertEqual([el['id'] for el in sv.select(':default', div)], [])
+
     def test_default_submit_buttons(self):
         """
         Test submit buttons that are not `type="submit"`.

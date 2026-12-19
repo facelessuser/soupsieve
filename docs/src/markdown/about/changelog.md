@@ -69,6 +69,12 @@ icon: lucide/scroll-text
     wrapper like a `div` around an `option`. An `option` is now disabled by the nearest `optgroup` it is in, not only
     by a parent `optgroup`, and a disabled `select` no longer disables an `option` or `optgroup` that is not one of its
     own, such as an `option` in a `datalist` in the `select` or, in XHTML, an `option` in another `option`.
+-   **FIX**: `:checked` and `:default` now account for the element at the top of a detached tree, such as one removed
+    with `extract()` or created with `new_tag()`. Previously, a checked radio button with a `name` was not `:checked`
+    when detached by itself, and a detached form had no `:default` button.
+-   **FIX**: `:default`, `:checked`, and `:indeterminate` now ignore the `form` attribute in a detached tree, as they
+    already did in a `template`. In the HTML specification, the attribute only applies to elements that are connected
+    to a document, so a detached submit button or radio button belongs to the nearest form it is in, if any.
 
 ## 4.1.5
 

@@ -73,6 +73,21 @@ class TestChecked(util.TestCase):
             el = self.soup('<input type="radio" name="a" checked>', parser).input.extract()
             self.assertTrue(sv.match(':checked', el))
 
+    def test_detached_radio_group_form_attribute(self):
+        """Test that the `form` attribute does not add a radio button to a group in a detached tree."""
+
+        markup = """
+        <div>
+        <form id="f"><input type="radio" name="a" id="1" checked></form>
+        <input type="radio" name="a" id="2" form="f" checked>
+        </div>
+        """
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            div = self.soup(markup, parser).div
+            self.assertEqual([el['id'] for el in sv.select(':checked', div)], ['2'])
+            div.extract()
+            self.assertEqual([el['id'] for el in sv.select(':checked', div)], ['1', '2'])
+
     def test_radio_group_forms(self):
         """Test that radio buttons with the same name in different forms are in different groups."""
 

@@ -1830,7 +1830,7 @@ class CSSMatch(_DocumentNav):
 
         A form owner is the form that the `form` attribute refers to, if there is one, otherwise the nearest
         ancestor form. The attribute is only used by elements connected to a document, which the contents of
-        a `template` are not. A `template` holds its own tree, so it is not entered.
+        a `template` and elements in a detached tree are not. A `template` holds its own tree, so it is not entered.
 
         This requires a pass through the whole tree as the `form` attribute can refer to any form, so it is
         cached instead of searching the tree again for every element.
@@ -1933,6 +1933,9 @@ class CSSMatch(_DocumentNav):
         A radio button that is checked unchecks the others in its group when it is added to a document, so
         only the last one is left checked. The contents of a `template` are never added to a document,
         so all of them stay checked.
+
+        Whether a detached tree was ever in a document is unknown, so it is treated as if it had been, with
+        the groups found from the tree as it is now.
         """
 
         if not self.get_attribute_by_name(el, 'name'):
