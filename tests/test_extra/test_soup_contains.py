@@ -144,6 +144,14 @@ class TestSoupContains(util.TestCase):
             flags=util.HTML
         )
 
+    def test_contains_invalid_values(self):
+        """Test that values that are not identifiers or quoted strings are not parsed as a selector."""
+
+        for name in ('-soup-contains', 'contains'):
+            for values in ('that span', '.that', '#\\32', '[id]', 'span > span', 'that, .that', '*', ''):
+                with self.subTest(name=name, values=values):
+                    self.assert_raises(f'span:{name}({values})', sv.SelectorSyntaxError)
+
     def test_contains_escapes(self):
         """Test contains with escape characters."""
 

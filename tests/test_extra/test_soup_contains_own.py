@@ -175,6 +175,13 @@ class TestSoupContainsOwn(util.TestCase):
         self.assertEqual(div.contents, ['cat', 'alog'])
         self.assertTrue(sv.match(':-soup-contains-own("catalog")', div))
 
+    def test_contains_own_invalid_values(self):
+        """Test that values that are not identifiers or quoted strings are not parsed as a selector."""
+
+        for values in ('that span', '.that', '#\\32', '[id]', 'span > span', 'that, .that', '*', ''):
+            with self.subTest(values=values):
+                self.assert_raises(f'span:-soup-contains-own({values})', sv.SelectorSyntaxError)
+
     def test_contains_own_with_broken_text(self):
         """Test contains-own to see how it matches a broken text."""
 

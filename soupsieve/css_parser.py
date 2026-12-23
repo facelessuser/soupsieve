@@ -110,9 +110,6 @@ HTML_CASE_INSENSITIVE_ATTRIBUTES = frozenset(
 
 # Complex pseudo classes that take selector lists
 PSEUDO_COMPLEX = {
-    ':contains',
-    ':-soup-contains',
-    ':-soup-contains-own',
     ':has',
     ':is',
     ':matches',
@@ -128,6 +125,9 @@ PSEUDO_COMPLEX_NO_MATCH = {
 
 # Complex pseudo classes that take very specific parameters and are handled special
 PSEUDO_SPECIAL = {
+    ':contains',
+    ':-soup-contains',
+    ':-soup-contains-own',
     ':dir',
     ':lang',
     ':nth-child',

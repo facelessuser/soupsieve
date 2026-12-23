@@ -3,6 +3,12 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 4.1.7
+
+-   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when given
+    something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space, such as
+    `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`.
+
 ## 4.1.6
 
 -   **FIX**: Fix `:placeholder-shown` taking quadratic time with nested `textarea` elements, which can be found in XHTML
