@@ -1711,6 +1711,10 @@ and it can accept either a single value, or a comma separated list of values. An
 one of the items in the comma separated list to
 be considered matching.
 
+Each value must be a CSS identifier or a quoted string. Text that is not a valid identifier, such as text that contains
+spaces or most punctuation, or that starts with a number, must be quoted: `#!css :-soup-contains("some text")` or
+`#!css :-soup-contains("2024")`. Anything else raises a `SelectorSyntaxError`. When in doubt, quote the text.
+
 > [!note] Performance Considerations
 > `#!css :-soup-contains()` searches the text of an element and all of its descendants. Within a single select, Soup
 > Sieve reads each text in the document once for each string it searches for, and reuses what it finds for the elements

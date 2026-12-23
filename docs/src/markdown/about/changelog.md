@@ -7,7 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when given
     something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space, such as
-    `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`.
+    `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`. The error points at the
+    first invalid value.
 
 ## 4.1.6
 

@@ -182,6 +182,38 @@ class TestSoupContainsOwn(util.TestCase):
             with self.subTest(values=values):
                 self.assert_raises(f'span:-soup-contains-own({values})', sv.SelectorSyntaxError)
 
+    def test_contains_own_invalid_position(self):
+        """Test that the error points at the first thing that is not a valid value."""
+
+        for values, offset in (
+            ('that span', 5),
+            ('.that', 0),
+            ('2024', 0),
+            ('that.span', 4),
+            ('"that" span', 7),
+            ('that, "span", .that', 14),
+            ('that,', 5),
+            ('that,, span', 5),
+            ('"that', 0),
+            ('/* comment */ that /* comment */ span', 33),
+            ('', 0)
+        ):
+            with self.subTest(values=values):
+                start = 'span:-soup-contains-own('
+                with self.assertRaisesRegex(sv.SelectorSyntaxError, 'must be quoted') as cm:
+                    sv.compile(f'{start}{values})')
+                self.assertEqual(cm.exception.col, len(start) + offset + 1)
+
+    def test_contains_own_unclosed(self):
+        """Test that valid values that are not closed are reported as such."""
+
+        for values in ('', 'that', '"that span"', 'that, ', 'that, span '):
+            with self.subTest(values=values):
+                pattern = f'span:-soup-contains-own({values}'
+                with self.assertRaisesRegex(sv.SelectorSyntaxError, 'Unclosed pseudo-class') as cm:
+                    sv.compile(pattern)
+                self.assertEqual(cm.exception.col, len(pattern) + 1)
+
     def test_contains_own_with_broken_text(self):
         """Test contains-own to see how it matches a broken text."""
 

@@ -123,11 +123,15 @@ PSEUDO_COMPLEX_NO_MATCH = {
     ':host-context'
 }
 
-# Complex pseudo classes that take very specific parameters and are handled special
-PSEUDO_SPECIAL = {
+# Pseudo classes that take a list of text values
+PSEUDO_CONTAINS = {
     ':contains',
     ':-soup-contains',
-    ':-soup-contains-own',
+    ':-soup-contains-own'
+}
+
+# Complex pseudo classes that take very specific parameters and are handled special
+PSEUDO_SPECIAL = PSEUDO_CONTAINS | {
     ':dir',
     ':lang',
     ':nth-child',
@@ -229,6 +233,8 @@ RE_CSS_STR_ESC = re.compile(fr'(?:(\\[a-fA-F0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\
 RE_NTH = re.compile(fr'(?P<s1>[-+])?+(?P<a>[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+')
 # Pattern to iterate multiple values.
 RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.X)
+# Pattern to match as much of a list of values as is valid, used to find where an invalid list goes wrong.
+RE_VALID_VALUES = re.compile(fr'(?:{VALUE}{WSC}*+,{WSC}*+)*+(?:{VALUE}{WSC}*+)?+', re.X)
 # Whitespace checks
 RE_WS = re.compile(WS)
 RE_CUSTOM = re.compile(fr'^{PAT_PSEUDO_CLASS_CUSTOM}\Z', re.X)
@@ -1093,6 +1099,17 @@ class CSSParser:
         elif not complex_pseudo and pseudo in PSEUDO_SIMPLE_NO_MATCH:
             sel.no_match = True
             has_selector = True
+        elif complex_pseudo and pseudo in PSEUDO_CONTAINS:
+            # Valid values are matched before we get here, so report where the values become invalid.
+            index = cast(Match[str], RE_VALID_VALUES.match(self.pattern, m.end(0))).end(0)
+            if index == len(self.pattern):
+                msg = f"Unclosed pseudo-class at position {index}"
+            else:
+                msg = (
+                    f"Invalid value for pseudo class '{pseudo}' at position {index}. "
+                    "Values must be separated by commas, and text that is not a valid CSS identifier must be quoted."
+                )
+            raise SelectorSyntaxError(msg, self.pattern, index)
         elif pseudo in PSEUDO_SUPPORTED:
             raise SelectorSyntaxError(
                 f"Invalid syntax for pseudo class '{pseudo}'",
