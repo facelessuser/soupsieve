@@ -1,5 +1,6 @@
 """Test in range selectors."""
 import sys
+from soupsieve.css_match import Inputs
 from .. import util
 
 
@@ -393,6 +394,49 @@ class TestInRange(util.TestCase):
             ['0', '2', '3', '4', '5'],
             flags=util.HTML
         )
+
+    def test_in_range_leading_zero_year(self):
+        """Leading zeros do not make a year invalid."""
+
+        zeros = '0' * (sys.get_int_max_str_digits() + 1)
+        markup = f"""
+        <input id="0" type="date" min="2000-01-01" max="2100-01-01" value="{zeros}2050-01-01">
+        <input id="1" type="date" min="2000-01-01" max="2100-01-01" value="{zeros}2200-01-01">
+        """
+        self.assert_selector(markup, ":in-range", ['0'], flags=util.HTML)
+        self.assert_selector(markup, ":out-of-range", ['1'], flags=util.HTML)
+
+    def test_in_range_year_digits(self):
+        """A year with too many significant digits to be accepted is rejected without converting it."""
+
+        for year, expected in (
+            ('0000', 0),
+            ('0001', 1),
+            ('2050', 2050),
+            ('275760', 275760),
+            ('999999', 999999),
+            ('000999999', 999999),
+            ('1000000', 0),
+            ('0001000000', 0),
+            ('9' * 10000, 0)
+        ):
+            with self.subTest(year=year[:12]):
+                self.assertEqual(Inputs.parse_year(year), expected)
+
+    def test_in_range_last_year(self):
+        """The latest year that is accepted is the same with and without leading zeros."""
+
+        for itype, rest, last in (
+            ('date', '-09-13', (9, 13)),
+            ('month', '-09', (9,)),
+            ('week', '-W37', (37,)),
+            ('datetime-local', '-09-13T00:00', (9, 13, 0, 0, 0))
+        ):
+            for zeros in ('', '000'):
+                with self.subTest(itype=itype, zeros=zeros):
+                    self.assertEqual(Inputs.parse_value(itype, f'{zeros}275760{rest}'), (275760, *last))
+                    for year in ('275761', '999999', '1000000'):
+                        self.assertIsNone(Inputs.parse_value(itype, f'{zeros}{year}{rest}'))
 
     def test_range_trailing_newline(self):
         """A value or boundary with a trailing newline is not valid; an invalid value is treated like a missing one."""

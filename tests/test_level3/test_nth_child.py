@@ -256,7 +256,7 @@ class TestNthChild(util.TestCase):
         self.assert_raises(':nth-child(a)', SelectorSyntaxError)
 
     def test_nth_child_too_many_digits(self):
-        """Test that a value with more digits than Python will convert is a syntax error."""
+        """Test that a value with more digits than Python will convert is clamped, not an error."""
 
         import sys
 
@@ -264,9 +264,62 @@ class TestNthChild(util.TestCase):
         if not limit:  # pragma: no cover
             self.skipTest('Integer string conversion is not limited')
         digits = '1' * (limit + 1)
-        self.assert_raises(f':nth-child({digits})', SelectorSyntaxError)
-        self.assert_raises(f':nth-child({digits}n)', SelectorSyntaxError)
-        self.assert_raises(f':nth-last-of-type(n+{digits})', SelectorSyntaxError)
+        markup = """
+        <div>
+        <p id="1"></p>
+        <p id="2"></p>
+        <p id="3"></p>
+        </div>
+        """
+        self.assert_selector(markup, f"p:nth-child({digits})", [], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({digits}n)", [], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({digits}n+1)", ['1'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child(-{digits}n+2)", ['2'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child(-n+{digits})", ['1', '2', '3'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child(n - {digits})", ['1', '2', '3'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-last-of-type(n+{digits})", [], flags=util.HTML)
+
+    def test_nth_child_clamped(self):
+        """Test that `A` and `B` are clamped to 2^31 - 1 in either direction, and smaller values are kept."""
+
+        largest = 2 ** 31 - 1
+        for value, expected in (
+            (largest - 1, largest - 1),
+            (largest, largest),
+            (largest + 1, largest),
+            (9999999999, largest),
+            (10 ** 10, largest),
+            (10 ** 100, largest)
+        ):
+            for sign, factor in (('', 1), ('+', 1), ('-', -1)):
+                with self.subTest(value=value, sign=sign):
+                    nth = sv.compile(f':nth-child({sign}{value}n)').selectors[0].nth[0]
+                    self.assertEqual((nth.a, nth.b), (factor * expected, 0))
+                    nth = sv.compile(f':nth-child({sign}{value})').selectors[0].nth[0]
+                    self.assertEqual((nth.a, nth.b), (0, factor * expected))
+            nth = sv.compile(f':nth-child(n - 000{value})').selectors[0].nth[0]
+            self.assertEqual((nth.a, nth.b), (1, -expected))
+
+    def test_nth_child_leading_zeros(self):
+        """Leading zeros do not make a small `An+B` value too large."""
+
+        import sys
+
+        limit = sys.get_int_max_str_digits()
+        if not limit:  # pragma: no cover
+            self.skipTest('Integer string conversion is not limited')
+        zeros = '0' * (limit + 1)
+        markup = """
+        <div>
+        <p id="1"></p>
+        <p id="2"></p>
+        <p id="3"></p>
+        </div>
+        """
+        self.assert_selector(markup, f"p:nth-child({zeros}1)", ['1'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({zeros}2n+{zeros}1)", ['1', '3'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child(-{zeros}1n+{zeros}2)", ['1', '2'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({zeros})", [], flags=util.HTML)
 
     def test_nth_child_huge_values(self):
         """Test `An+B` values too large for a float."""
@@ -291,8 +344,8 @@ class TestNthChild(util.TestCase):
         self.assert_selector(markup, f"p:nth-of-type(n+{huge})", [], flags=util.HTML)
         self.assert_selector(markup, f"p:nth-last-of-type(-n+{huge})", ['1', '2', '3'], flags=util.HTML)
 
-    def test_nth_child_imprecise_float_values(self):
-        """Test `An+B` values above 2^53, which a float can't hold exactly."""
+    def test_nth_child_large_steps(self):
+        """Test the step of `An+B` with a value at the clamping limit, 2^31 - 1, and one clamped to it."""
 
         markup = """
         <div>
@@ -305,12 +358,14 @@ class TestNthChild(util.TestCase):
         </div>
         """
 
-        # `(index + 10^17) % 3 == 0`, so `index % 3 == 2`
-        self.assert_selector(markup, "p:nth-child(3n-100000000000000000)", ['2', '5'], flags=util.HTML)
-        self.assert_selector(markup, "p:nth-child(3n+100000000000000000)", [], flags=util.HTML)
-        # `(10^17 - index) % 3 == 0`, so `index % 3 == 1`
-        self.assert_selector(markup, "p:nth-child(-3n+100000000000000000)", ['1', '4'], flags=util.HTML)
-        self.assert_selector(markup, "p:nth-child(100000000000000000n+3)", ['3'], flags=util.HTML)
+        for value in ('2147483647', '100000000000000000'):
+            with self.subTest(value=value):
+                # `(index + 2^31 - 1) % 3 == 0`, so `index % 3 == 2`
+                self.assert_selector(markup, f"p:nth-child(3n-{value})", ['2', '5'], flags=util.HTML)
+                self.assert_selector(markup, f"p:nth-child(3n+{value})", [], flags=util.HTML)
+                # `(2^31 - 1 - index) % 3 == 0`, so `index % 3 == 1`
+                self.assert_selector(markup, f"p:nth-child(-3n+{value})", ['1', '4'], flags=util.HTML)
+                self.assert_selector(markup, f"p:nth-child({value}n+3)", ['3'], flags=util.HTML)
 
     def test_nth_child_an_plus_b_boundaries(self):
         """Test `An+B` forms whose sequence steps onto index 0 or the last child."""

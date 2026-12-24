@@ -126,6 +126,8 @@ MAX_INPUT_VALUE: dict[str, tuple[float, ...]] = {
     'week': (275760, 37),
     'datetime-local': (275760, 9, 13, 0, 0, 0),
 }
+# A year with more digits than this, not counting leading zeros, is after every date in `MAX_INPUT_VALUE`.
+MAX_YEAR_DIGITS = len(str(int(MAX_INPUT_VALUE['date'][0])))
 DAYS_IN_WEEK = 7
 
 
@@ -597,14 +599,14 @@ class Inputs:
         """
         Parse year.
 
-        A year is four or more digits with no upper limit, but `int()` refuses digit strings longer than
-        `sys.get_int_max_str_digits()`, so treat a year that long as invalid.
+        A year is four or more digits, and leading zeros don't count towards its size. A year with more than
+        `MAX_YEAR_DIGITS` significant digits is later than browsers accept, so 0, which is not a valid year, is
+        returned without converting it: `int()` takes quadratic time, and refuses more digits than
+        `sys.get_int_max_str_digits()`.
         """
 
-        try:
-            return int(year, 10)
-        except ValueError:
-            return 0
+        digits = year.lstrip('0')
+        return int(digits or '0', 10) if len(digits) <= MAX_YEAR_DIGITS else 0
 
     @staticmethod
     def validate_hour(hour: int) -> bool:
@@ -1634,8 +1636,8 @@ class CSSMatch(_DocumentNav):
             if not index:
                 return False
             if n.a != 0:
-                # `index` matches if `index = a * k + b` for an integer `k >= 0`. Integer arithmetic is used as `a`
-                # and `b` can be of any size, and a float division would overflow or lose precision.
+                # `index` matches if `index = a * k + b` for an integer `k >= 0`. Integer arithmetic is
+                # used, as it is exact.
                 diff = index - n.b
                 if diff % n.a or diff // n.a < 0:
                     return False

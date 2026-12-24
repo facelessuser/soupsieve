@@ -38,6 +38,10 @@ NON_ASCII_IDENT_RANGES = (
 
 SELECTOR_LIMIT = 8192
 
+# Largest `A` or `B` in `An+B`, positive or negative. Browsers clamp to a 32 bit integer as well.
+MAX_NTH = 2 ** 31 - 1
+MAX_NTH_DIGITS = len(str(MAX_NTH))
+
 # Simple pseudo classes that take no parameters
 PSEUDO_SIMPLE = {
     ":any-link",
@@ -1126,6 +1130,20 @@ class CSSParser:
 
         return has_selector, context
 
+    @staticmethod
+    def parse_nth_value(value: str) -> int:
+        """
+        Parse the `A` or `B` of `An+B`: an optional sign and digits, or an empty string for 0.
+
+        A value beyond `MAX_NTH` is clamped to it, as browsers do. The digits of such a value are never converted,
+        so its length doesn't matter: `int()` takes quadratic time, and refuses more digits than
+        `sys.get_int_max_str_digits()`. It also keeps matching from doing arithmetic with huge integers.
+        """
+
+        digits = value.lstrip('+-').lstrip('0')
+        number = min(int(digits or '0', 10), MAX_NTH) if len(digits) <= MAX_NTH_DIGITS else MAX_NTH
+        return -number if value.startswith('-') else number
+
     def parse_pseudo_nth(
         self,
         sel: _Selector,
@@ -1173,16 +1191,8 @@ class CSSParser:
                 _s2 = '-'
             if nth_parts.group('b'):
                 _s2 += nth_parts.group('b')
-            try:
-                s1 = int(_s1, 10) if _s1 else 0
-                s2 = int(_s2, 10) if _s2 else 0
-            except ValueError as e:
-                # `int()` refuses strings with more digits than `sys.get_int_max_str_digits()`.
-                raise SelectorSyntaxError(
-                    f"Value in '{mdict['name']}' is too large",
-                    self.pattern,
-                    m.start(0)
-                ) from e
+            s1 = self.parse_nth_value(_s1)
+            s2 = self.parse_nth_value(_s2)
 
         pseudo_sel = mdict['name']
         if postfix == '_child':
