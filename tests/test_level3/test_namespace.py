@@ -237,6 +237,48 @@ class TestNamespace(util.TestCase):
             flags=util.XML
         )
 
+    def test_default_namespace_with_combinators(self):
+        """Test that a default namespace applies to every compound selector without a type selector."""
+
+        markup = """
+        <div class="chart" id="1">
+          <svg id="2"><circle id="3"></circle></svg>
+        </div>
+        <p class="chart" id="4"></p>
+        <svg id="5">
+          <g class="chart" id="6"><circle id="7"></circle></g>
+          <circle id="8"></circle>
+          <circle id="9"></circle>
+        </svg>
+        """
+        namespaces = {"": "http://www.w3.org/2000/svg"}
+
+        for selector, expected in (
+            (".chart circle", ["7"]),
+            ("[class=chart] circle", ["7"]),
+            (".chart > svg", []),
+            (".chart > svg > circle", []),
+            (".chart + svg", []),
+            (".chart ~ svg", []),
+            (".chart + circle", ["8"]),
+            (".chart ~ circle", ["8", "9"]),
+            (".chart > svg, .chart > circle", ["7"]),
+            (".chart, .none", ["6"]),
+            (":root circle", []),
+            ("*|*:root circle", ["3", "7", "8", "9"]),
+            ("*|*.chart circle", ["3", "7"]),
+            ("*|body .chart circle", ["7"]),
+            # As documented, the default namespace is not applied within a pseudo-class.
+            ("circle:is(.chart circle)", ["3", "7"])
+        ):
+            self.assert_selector(
+                markup,
+                selector,
+                expected,
+                namespaces=namespaces,
+                flags=util.HTML5
+            )
+
     def test_undefined_namespace(self):
         """Test undefined namespace."""
 

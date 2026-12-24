@@ -15,6 +15,10 @@ icon: lucide/scroll-text
 -   **FIX**: Leading zeros in the year of a date or time `input` no longer count towards the number of digits that Python
     will convert, so a small year padded with thousands of zeros is no longer treated as invalid. A year too large to be
     accepted is now rejected without converting it to an integer.
+-   **FIX**: A default namespace now applies to every compound selector without a type selector outside of a
+    pseudo-class, as CSS specifies, and not only to the last one. Previously, `.a` in `.a > b` matched elements in any
+    namespace, unlike `*.a > b`. `:root` and `:scope` are compound selectors too, so `:root > b` no longer matches if
+    the root is not in the default namespace.
 
 ## 4.1.6
 
