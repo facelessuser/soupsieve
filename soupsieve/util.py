@@ -31,6 +31,22 @@ def ascii_lower(string: str, limit: int | None = None) -> str:
     return string.lower() if string.isascii() else string.translate(ASCII_LOWER)
 
 
+def int_from_digits(value: str) -> int:
+    """
+    Convert a signed digit string to an `int`.
+
+    Leading zeros are stripped first, so they do not count toward
+    `sys.get_int_max_str_digits()`: a value padded with zeros is still the
+    small value it denotes. Raises `ValueError` if the significant digits
+    alone exceed the limit.
+    """
+
+    sign = ''
+    if value[:1] in ('-', '+'):
+        sign, value = value[0], value[1:]
+    return int(sign + (value.lstrip('0') or '0'), 10)
+
+
 def lower(string: str) -> str:
     """
     Lower ASCII letters only.

@@ -268,6 +268,27 @@ class TestNthChild(util.TestCase):
         self.assert_raises(f':nth-child({digits}n)', SelectorSyntaxError)
         self.assert_raises(f':nth-last-of-type(n+{digits})', SelectorSyntaxError)
 
+    def test_nth_child_leading_zeros(self):
+        """Leading zeros do not make a small `An+B` value too large."""
+
+        import sys
+
+        limit = sys.get_int_max_str_digits()
+        if not limit:  # pragma: no cover
+            self.skipTest('Integer string conversion is not limited')
+        zeros = '0' * (limit + 1)
+        markup = """
+        <div>
+        <p id="1"></p>
+        <p id="2"></p>
+        <p id="3"></p>
+        </div>
+        """
+        self.assert_selector(markup, f"p:nth-child({zeros}1)", ['1'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({zeros}2n+{zeros}1)", ['1', '3'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child(-{zeros}1n+{zeros}2)", ['1', '2'], flags=util.HTML)
+        self.assert_selector(markup, f"p:nth-child({zeros})", [], flags=util.HTML)
+
     def test_nth_child_huge_values(self):
         """Test `An+B` values too large for a float."""
 

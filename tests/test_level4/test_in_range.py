@@ -394,6 +394,17 @@ class TestInRange(util.TestCase):
             flags=util.HTML
         )
 
+    def test_in_range_leading_zero_year(self):
+        """Leading zeros do not make a year invalid."""
+
+        zeros = '0' * (sys.get_int_max_str_digits() + 1)
+        markup = f"""
+        <input id="0" type="date" min="2000-01-01" max="2100-01-01" value="{zeros}2050-01-01">
+        <input id="1" type="date" min="2000-01-01" max="2100-01-01" value="{zeros}2200-01-01">
+        """
+        self.assert_selector(markup, ":in-range", ['0'], flags=util.HTML)
+        self.assert_selector(markup, ":out-of-range", ['1'], flags=util.HTML)
+
     def test_range_trailing_newline(self):
         """A value or boundary with a trailing newline is not valid; an invalid value is treated like a missing one."""
 

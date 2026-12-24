@@ -597,12 +597,12 @@ class Inputs:
         """
         Parse year.
 
-        A year is four or more digits with no upper limit, but `int()` refuses digit strings longer than
-        `sys.get_int_max_str_digits()`, so treat a year that long as invalid.
+        A year is four or more digits with no upper limit, but a year whose significant digits exceed
+        `sys.get_int_max_str_digits()` is treated as invalid. Leading zeros do not count.
         """
 
         try:
-            return int(year, 10)
+            return util.int_from_digits(year)
         except ValueError:
             return 0
 
