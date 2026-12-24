@@ -9,6 +9,12 @@ icon: lucide/scroll-text
     something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space, such as
     `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`. The error points at the
     first invalid value.
+-   **FIX**: `An+B` values in `:nth-child()` and related pseudo-classes are now clamped to 2147483647 in either
+    direction, as browsers do. A value with more digits than Python will convert to an integer no longer raises a
+    `SelectorSyntaxError`, and a very large value no longer slows down matching.
+-   **FIX**: Leading zeros in the year of a date or time `input` no longer count towards the number of digits that Python
+    will convert, so a small year padded with thousands of zeros is no longer treated as invalid. A year too large to be
+    accepted is now rejected without converting it to an integer.
 
 ## 4.1.6
 
