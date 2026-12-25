@@ -317,3 +317,56 @@ class TestDisabled(util.TestCase):
             ['0', '4', '5', '6'],
             flags=util.HTML
         )
+
+    MARKUP_FOREIGN = """
+    <fieldset id="0" disabled>
+      <legend><svg><foreignObject><input id="1"></foreignObject></svg></legend>
+      <svg>
+        <foreignObject>
+          <input id="2" type="number" min="1" value="0">
+          <div><button id="3"></button></div>
+          <fieldset id="4"><legend><input id="5"></legend></fieldset>
+        </foreignObject>
+      </svg>
+      <math><annotation-xml encoding="text/html"><textarea id="6"></textarea></annotation-xml></math>
+      <legend><input id="7"></legend>
+    </fieldset>
+    <fieldset id="8"><svg><foreignObject><input id="9"></foreignObject></svg></fieldset>
+    """
+
+    def test_disabled_fieldset_foreign(self):
+        """Test `:disabled` in a disabled `fieldset` when an SVG or MathML element is in between."""
+
+        self.assert_selector(
+            self.MARKUP_FOREIGN,
+            ":disabled",
+            ['0', '2', '3', '4', '5', '6', '7'],
+            flags=util.HTML
+        )
+
+    def test_disabled_fieldset_foreign_dependents(self):
+        """Test the pseudo-classes that depend on `:disabled` when an SVG or MathML element is in between."""
+
+        for selector, ids in (
+            (":enabled", ['1', '8', '9']),
+            ("input:read-write", ['1', '9']),
+            (":out-of-range", [])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(self.MARKUP_FOREIGN, selector, ids, flags=util.HTML)
+
+    def test_disabled_fieldset_foreign_legend(self):
+        """Test `:disabled` when an SVG `legend` comes before the first HTML `legend` of a disabled `fieldset`."""
+
+        self.assert_selector(
+            self.wrap_xhtml("""
+            <fieldset id="0" disabled="disabled">
+              <legend xmlns="http://www.w3.org/2000/svg"><input xmlns="http://www.w3.org/1999/xhtml" id="1"/></legend>
+              <legend><input id="2"/></legend>
+              <legend><input id="3"/></legend>
+            </fieldset>
+            """),
+            ":disabled",
+            ['0', '1', '3'],
+            flags=util.XHTML
+        )
