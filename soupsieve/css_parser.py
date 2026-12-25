@@ -1341,10 +1341,10 @@ class CSSParser:
                 self.increment_count()
                 del relations[:]
         else:
+            if not sel.tag and not is_pseudo:
+                # Implied `*`, so that the default namespace applies
+                sel.tag = ct.SelectorTag('*', None)
             if combinator == COMMA_COMBINATOR:
-                if not sel.tag and not is_pseudo:
-                    # Implied `*`
-                    sel.tag = ct.SelectorTag('*', None)
                 sel.relations.extend(relations)
                 selectors.append(sel)
                 del relations[:]
