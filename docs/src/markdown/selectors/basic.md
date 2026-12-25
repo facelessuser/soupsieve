@@ -524,9 +524,15 @@ By default, type selectors without a namespace selector will match any element w
 namespace. But if a CSS default namespace is declared (one with an empty key: `#!py {"": "http://www.w3.org/1999/xhtml"}`),
 all type selectors will assume the default namespace unless an explicit namespace selector is specified. For example,
 if the default name was defined to be `http://www.w3.org/1999/xhtml`, the selector `#!css a` would only match
-`#!html <a>` tags that are within the `http://www.w3.org/1999/xhtml` namespace. The one exception is within pseudo
-classes (`#!css :not()`, `#!css :has()`, etc.) as namespaces are not considered within pseudo classes unless one is
-explicitly specified.
+`#!html <a>` tags that are within the `http://www.w3.org/1999/xhtml` namespace.
+
+The default namespace also applies to compound selectors that have no type selector: `#!css .a > .b` is treated as
+`#!css *.a > *.b`. To match elements in any namespace, use `#!css *|*.a > *|*.b`.
+
+The one exception is the last compound selector of each selector within pseudo-classes such as `#!css :is()`,
+`#!css :not()`, and `#!css :has()`, or within a custom selector. If it has no type or universal selector, the default
+namespace does not apply to it: `#!css :is(.a > .b)` is treated as `#!css :is(*.a > *|*.b)`. There is no such exception
+for `#!css :nth-child(an+b of S)` and `#!css :nth-last-child(an+b of S)`.
 
 If the namespace is omitted (`#!css |element`), any element without a namespace will be matched. In HTML documents that
 support namespaces (XHTML and HTML5), HTML elements are counted as part of the `http://www.w3.org/1999/xhtml` namespace,

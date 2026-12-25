@@ -1225,7 +1225,8 @@ class CSSMatch(_DocumentNav):
         """Match the tag."""
 
         match = True
-        if tag is not None:
+        # `*` without a prefix, often implied, matches any element if there is no default namespace, so skip the checks
+        if tag is not None and (tag.name != '*' or tag.prefix is not None or self.namespaces.get('') is not None):
             # Verify namespace
             if not self.match_tagname(el, tag):
                 match = False

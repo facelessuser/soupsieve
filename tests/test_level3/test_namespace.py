@@ -267,17 +267,94 @@ class TestNamespace(util.TestCase):
             (":root circle", []),
             ("*|*:root circle", ["3", "7", "8", "9"]),
             ("*|*.chart circle", ["3", "7"]),
-            ("*|body .chart circle", ["7"]),
-            # As documented, the default namespace is not applied within a pseudo-class.
-            ("circle:is(.chart circle)", ["3", "7"])
+            ("*|body .chart circle", ["7"])
         ):
-            self.assert_selector(
-                markup,
-                selector,
-                expected,
-                namespaces=namespaces,
-                flags=util.HTML5
-            )
+            with self.subTest(selector=selector):
+                self.assert_selector(
+                    markup,
+                    selector,
+                    expected,
+                    namespaces=namespaces,
+                    flags=util.HTML5
+                )
+
+    def test_default_namespace_in_pseudo_class(self):
+        """Test that only the subject of a selector in a pseudo-class is exempt from the default namespace."""
+
+        markup = """
+        <div id="0">
+          <div class="chart" id="1">
+            <svg id="2"><circle id="3"></circle></svg>
+          </div>
+          <p class="chart" id="4"></p>
+          <svg id="5">
+            <g class="chart" id="6"><circle id="7"></circle></g>
+            <circle id="8"></circle>
+            <circle id="9"></circle>
+          </svg>
+        </div>
+        """
+        namespaces = {"": "http://www.w3.org/2000/svg"}
+        custom = {":--chart": ".chart", ":--in-chart": ".chart circle"}
+
+        for selector, expected in (
+            # The subject is exempt, unless it has a type or universal selector
+            ("*|*:is(.chart)", ["1", "4", "6"]),
+            ("*|*:is(*.chart)", ["6"]),
+            ("*|*:is(.none, .chart)", ["1", "4", "6"]),
+            ("*|*[id]:not(.chart)", ["0", "2", "3", "5", "7", "8", "9"]),
+            ("*|*[id]:has(> .chart)", ["0", "5"]),
+            ("*|*[id]:has(> *.chart)", ["5"]),
+            ("*|*:--chart", ["1", "4", "6"]),
+            # Anything before a combinator is not
+            ("circle:is(.chart circle)", ["7"]),
+            ("circle:is(.none, .chart circle)", ["7"]),
+            ("circle:is(*|*.chart circle)", ["3", "7"]),
+            ("circle:is(.chart > circle, .chart > svg > circle)", ["7"]),
+            ("circle:where(.chart circle)", ["7"]),
+            ("circle:not(.chart circle)", ["3", "8", "9"]),
+            ("circle:--in-chart", ["7"]),
+            # There is no exemption in `of S`
+            ("*|*[id]:nth-child(1 of .chart)", ["6"]),
+            ("*|*[id]:nth-last-child(1 of .chart)", ["6"]),
+            ("*|*[id]:nth-child(1 of *|*.chart)", ["1", "6"]),
+            ("*|*[id]:nth-child(1 of :is(.chart))", ["6"]),
+            ("circle:nth-child(1 of .chart circle)", ["7"])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(
+                    markup,
+                    selector,
+                    expected,
+                    namespaces=namespaces,
+                    custom=custom,
+                    flags=util.HTML5
+                )
+
+    def test_default_namespace_in_complex_has(self):
+        """Test the default namespace with the complex selectors in `:has()` that `NOSTRICT` allows."""
+
+        markup = """
+        <div id="0">
+          <div class="chart" id="1"><svg id="2"></svg></div>
+          <svg id="3"><g class="chart" id="4"><circle id="5"></circle></g></svg>
+        </div>
+        """
+
+        for selector, expected in (
+            ("*|*[id]:has(> .chart > svg)", []),
+            ("*|*[id]:has(> *|*.chart > svg)", ["0"]),
+            ("*|*[id]:has(> .chart > circle)", ["3"])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(
+                    markup,
+                    selector,
+                    expected,
+                    namespaces={"": "http://www.w3.org/2000/svg"},
+                    flags=util.HTML5,
+                    options=sv.NOSTRICT
+                )
 
     def test_undefined_namespace(self):
         """Test undefined namespace."""

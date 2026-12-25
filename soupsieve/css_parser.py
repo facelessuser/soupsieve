@@ -270,6 +270,9 @@ FLG_EDITABLE = 0x800
 FLG_CHECKED = 0x1000
 FLG_DISABLED = 0x2000
 
+# Implied `*` of a compound selector without a type selector. It is immutable, so one is shared by all of them.
+IMPLIED_TAG = ct.SelectorTag('*', None)
+
 # Maximum cached patterns to store
 _MAXCACHE = 500
 
@@ -1228,7 +1231,11 @@ class CSSParser:
     ) -> _SelectorContext:
         """Create a new context for nested pseudo-class selectors."""
 
-        flags = FLG_PSEUDO | FLG_OPEN
+        flags = FLG_OPEN
+        if name not in (':nth-child', ':nth-last-child'):
+            # The default namespace does not apply to the subject of the selectors in these pseudo-classes.
+            # CSS makes no such exception for `of S`, so it is parsed like a selector outside of a pseudo-class.
+            flags |= FLG_PSEUDO
         if name == ':not':
             flags |= FLG_NOT
         elif name == ':has':
@@ -1285,6 +1292,9 @@ class CSSParser:
         else:
             if has_selector and self.nostrict:
                 # End the current selector and associate the leading combinator with this selector.
+                if not sel.tag:
+                    # Implied `*`, as this is not the subject of the selector
+                    sel.tag = IMPLIED_TAG
                 sel.rel_type = rel_type
                 selectors[-1].relations.append(sel)
             elif has_selector:
@@ -1341,9 +1351,10 @@ class CSSParser:
                 self.increment_count()
                 del relations[:]
         else:
-            if not sel.tag and not is_pseudo:
-                # Implied `*`, so that the default namespace applies
-                sel.tag = ct.SelectorTag('*', None)
+            if not sel.tag and (not is_pseudo or combinator != COMMA_COMBINATOR):
+                # Implied `*`, so that the default namespace applies. Within a pseudo-class,
+                # only the subject of a selector, its last compound, is exempt.
+                sel.tag = IMPLIED_TAG
             if combinator == COMMA_COMBINATOR:
                 sel.relations.extend(relations)
                 selectors.append(sel)
@@ -1540,7 +1551,7 @@ class CSSParser:
         if has_selector:
             if not sel.tag and not ctx.is_pseudo:
                 # Implied `*`
-                sel.tag = ct.SelectorTag('*', None)
+                sel.tag = IMPLIED_TAG
             if ctx.is_relative:
                 sel.rel_type = ctx.rel_type
                 selectors[-1].relations.append(sel)
