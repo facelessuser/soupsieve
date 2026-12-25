@@ -25,6 +25,8 @@ icon: lucide/scroll-text
 -   **FIX**: `:disabled` now matches a form element in a disabled `fieldset` when an element that is not an HTML element,
     such as an SVG `svg`, is between them, as browsers do. `:enabled`, `:read-only`, `:read-write`, `:in-range`, and
     `:out-of-range`, which depend on it, are fixed as well.
+-   **FIX**: Improve performance and memory usage of `:disabled`, and the pseudo-classes that depend on it, by checking
+    every form element for a disabled `fieldset` the same way.
 
 ## 4.1.6
 

@@ -730,16 +730,13 @@ CSS_INDETERMINATE = CSSPattern(
 # CSS pattern for `:disabled`
 CSS_DISABLED = CSSPattern(
     '''
-    html|*:is(input, button, select, textarea, fieldset, optgroup, option, fieldset)[disabled],
-    html|fieldset[disabled] > html|*:is(input, button, select, textarea, fieldset),
-    html|fieldset[disabled] >
-        *|*:not(html|legend:nth-of-type(1)) html|*:is(input, button, select, textarea, fieldset),
+    html|*:is(input, button, select, textarea, fieldset, optgroup, option)[disabled],
 
     /*
     This pattern must be at the end.
     Special logic is applied to the last selector.
     */
-    html|*:is(optgroup, option)
+    html|*:is(input, button, select, textarea, fieldset, optgroup, option)
     ''',
     FLG_PSEUDO | FLG_HTML | FLG_DISABLED
 )

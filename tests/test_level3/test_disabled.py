@@ -370,3 +370,52 @@ class TestDisabled(util.TestCase):
             ['0', '1', '3'],
             flags=util.XHTML
         )
+
+    def test_disabled_fieldset_foreign_select(self):
+        """Test `:disabled` agrees on a `select` and its options when an SVG element is in between."""
+
+        self.assert_selector(
+            """
+            <fieldset id="0" disabled>
+              <svg><foreignObject>
+                <select id="1"><optgroup id="2"><option id="3"></option></optgroup></select>
+              </foreignObject></svg>
+            </fieldset>
+            """,
+            ":disabled",
+            ['0', '1', '2', '3'],
+            flags=util.HTML
+        )
+
+    def test_disabled_fieldset_nested_legend(self):
+        """Test `:disabled` only exempts a `legend` that is a child of the disabled `fieldset`."""
+
+        self.assert_selector(
+            """
+            <fieldset id="0" disabled>
+              <svg><foreignObject><legend><input id="1"></legend></foreignObject></svg>
+              <div><legend><input id="2"></legend></div>
+              <legend><input id="3"></legend>
+            </fieldset>
+            """,
+            ":disabled",
+            ['0', '1', '2'],
+            flags=util.HTML
+        )
+
+    def test_disabled_foreign_fieldset(self):
+        """Test `:disabled` ignores a `fieldset` and form elements that are not HTML elements."""
+
+        self.assert_selector(
+            self.wrap_xhtml("""
+            <fieldset xmlns="http://www.w3.org/2000/svg" id="0" disabled="disabled">
+              <input xmlns="http://www.w3.org/1999/xhtml" id="1"/>
+            </fieldset>
+            <fieldset id="2" disabled="disabled">
+              <input xmlns="http://www.w3.org/2000/svg" id="3" disabled="disabled"/>
+            </fieldset>
+            """),
+            ":disabled",
+            ['2'],
+            flags=util.XHTML
+        )

@@ -78,10 +78,12 @@ AUTO_DIR_IGNORED_ELEMENTS = frozenset(('bdi', 'script', 'style', 'textarea'))
 DIR_FLAGS = ct.SEL_DIR_LTR | ct.SEL_DIR_RTL
 RANGES = ct.SEL_IN_RANGE | ct.SEL_OUT_OF_RANGE
 
-# Steps of the search for what disables an `option` or `optgroup`
+# Steps of the search for what disables a form element
 DISABLED_OPTION = 0
 DISABLED_GROUP = 1
 DISABLED_FIELDSET = 2
+# The step that the search starts at. Any other form element starts at `DISABLED_FIELDSET`.
+DISABLED_STEPS = {'option': DISABLED_OPTION, 'optgroup': DISABLED_GROUP}
 
 DIR_MAP = {
     'ltr': ct.SEL_DIR_LTR,
@@ -2029,9 +2031,14 @@ class CSSMatch(_DocumentNav):
         selected = self.get_options(parent).get(id(el)) if parent is not None else None
         return self.get_attribute_by_name(el, 'selected') is not None if selected is None else selected
 
-    def match_disabled_option(self, el: bs4.Tag) -> bool:
+    def match_disabled(self, el: bs4.Tag) -> bool:
         """
-        Match an `option` or `optgroup` that the nearest `optgroup` or `select` it is in disables.
+        Match a form element that one of its ancestors disables.
+
+        A `fieldset` with a `disabled` attribute disables every form element in it, except those in its first `legend`.
+        Only the `fieldset` and `legend` must be HTML elements. What is between them and the form element can be in any
+        namespace, such as an SVG `svg`. An `option` or `optgroup` is not disabled by a `fieldset` directly, but by the
+        nearest `optgroup` or `select` it is in.
 
         An `option` is in the nearest `optgroup` above it, even through a wrapper like a `div`, and both are in the
         nearest `select`. A `select`, `hr`, or `datalist` ends the search. In XML, so does an `option` above either
@@ -2045,13 +2052,16 @@ class CSSMatch(_DocumentNav):
         The search is done in steps: looking for the nearest `optgroup` of an `option`, looking for the `select`
         past it (where an `optgroup` starts), and looking for a disabled `fieldset` past the `select`. Where the
         search goes from an element depends only on the element and the step, and searches that share ancestors
-        share the rest of the search, so the result is cached for each element and step.
+        share the rest of the search, so the result is cached for each element and step. Any other form element
+        starts at the last step.
 
+        https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled
+        https://html.spec.whatwg.org/multipage/form-elements.html#concept-fieldset-disabled
         https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-disabled
         https://html.spec.whatwg.org/multipage/semantics-other.html#concept-element-disabled
         """
 
-        step = DISABLED_OPTION if self.get_tag(el) == 'option' else DISABLED_GROUP
+        step = DISABLED_STEPS.get(cast(str, self.get_tag(el)), DISABLED_FIELDSET)
         disabled = False
         visited: list[int] = []
         node = el
@@ -2629,8 +2639,8 @@ class CSSMatch(_DocumentNav):
                     self.match_checked_option(el) if self.get_tag(el) == 'option' else self.match_checked_radio(el)
                 ):
                     continue
-                # Validate that an ancestor `optgroup` or `select` disables the `option` or `optgroup`.
-                if selector.flags & ct.SEL_DISABLED and not self.match_disabled_option(el):
+                # Validate that an ancestor disables the form element.
+                if selector.flags & ct.SEL_DISABLED and not self.match_disabled(el):
                     continue
                 # Validate element directionality
                 if selector.flags & DIR_FLAGS and not self.match_dir(el, selector.flags & DIR_FLAGS):
