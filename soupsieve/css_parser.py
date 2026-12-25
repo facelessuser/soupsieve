@@ -733,7 +733,7 @@ CSS_DISABLED = CSSPattern(
     html|*:is(input, button, select, textarea, fieldset, optgroup, option, fieldset)[disabled],
     html|fieldset[disabled] > html|*:is(input, button, select, textarea, fieldset),
     html|fieldset[disabled] >
-        html|*:not(legend:nth-of-type(1)) html|*:is(input, button, select, textarea, fieldset),
+        *|*:not(html|legend:nth-of-type(1)) html|*:is(input, button, select, textarea, fieldset),
 
     /*
     This pattern must be at the end.

@@ -22,6 +22,9 @@ icon: lucide/scroll-text
 -   **FIX**: Within pseudo-classes such as `:is()`, `:not()`, and `:has()`, and in custom selectors, only the last
     compound selector is exempt from the default namespace, as CSS specifies. Previously, `.a` in `:is(.a > b)` was
     exempt as well. In `:nth-child(an+b of S)` and `:nth-last-child(an+b of S)`, nothing is exempt.
+-   **FIX**: `:disabled` now matches a form element in a disabled `fieldset` when an element that is not an HTML element,
+    such as an SVG `svg`, is between them, as browsers do. `:enabled`, `:read-only`, `:read-write`, `:in-range`, and
+    `:out-of-range`, which depend on it, are fixed as well.
 
 ## 4.1.6
 
