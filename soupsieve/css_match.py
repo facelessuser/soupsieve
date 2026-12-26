@@ -840,6 +840,15 @@ class CSSMatch(_DocumentNav):
         self.is_xml = self.is_xml_tree(doc)
         self.is_html = not self.is_xml or self.has_html_namespace
 
+        # Matching an element may start below the BeautifulSoup document. HTML5lib
+        # has already discarded the first line feed after a textarea's start tag.
+        document = doc if self.is_doc(doc) else self.get_parent(doc, no_doc=False, no_template=False)
+        self.textarea_initial_lf_removed = (
+            isinstance(document, bs4.BeautifulSoup) and
+            document.builder is not None and
+            document.builder.NAME == 'html5lib'
+        )
+
     def reset(self) -> None:  # pragma: no cover
         """Reset."""
 
@@ -2451,8 +2460,9 @@ class CSSMatch(_DocumentNav):
         """
         Match placeholder shown according to HTML spec.
 
-        - text area should be checked if they have content. A single newline does not count as content,
-          as an HTML parser drops a newline right after the start tag. XML keeps it, so there it counts.
+        - A textarea is empty if it has no text. HTML parsing drops one line feed
+          just after the start tag. Account for that only if the parser has not
+          already done so. XML preserves the first line feed.
         - An input's value is sanitized first, and the placeholder is shown when the result is
           empty. Text-like inputs drop line breaks, `url` and `email` inputs also drop leading and
           trailing whitespace, and a `number` input empties a value that is not a valid
@@ -2490,7 +2500,7 @@ class CSSMatch(_DocumentNav):
         if name != 'textarea':
             return False
         text = ''.join(self.get_own_text(el))
-        return text == '' or (text == '\n' and not self.is_xml)
+        return text == '' or (text == '\n' and not self.is_xml and not self.textarea_initial_lf_removed)
 
     def match_editable(self, el: bs4.Tag) -> bool:
         """

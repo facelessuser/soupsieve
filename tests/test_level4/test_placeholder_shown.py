@@ -71,6 +71,20 @@ class TestPlaceholderShown(util.TestCase):
             flags=util.HTML
         )
 
+    def test_placeholder_shown_textarea_line_feeds(self):
+        """Only the first line feed in an HTML textarea can be ignored."""
+        markup = (
+            '<textarea id="0" placeholder="hint">\n</textarea>'
+            '<textarea id="1" placeholder="hint">\n\n</textarea>'
+        )
+        self.assert_selector(markup, ':placeholder-shown', ['0'], flags=util.HTML | util.NOCACHE)
+
+    @util.requires_html5lib
+    def test_placeholder_shown_textarea_html5lib_element(self):
+        """Use the document's parser even when matching a single element."""
+        soup = self.soup('<textarea placeholder="hint">\n\n</textarea>', 'html5lib')
+        self.assertFalse(sv.match(':placeholder-shown', soup.textarea))
+
     def test_placeholder_shown_empty_placeholder(self):
         """Test that an empty placeholder is shown when there is no value, as in browsers."""
 
