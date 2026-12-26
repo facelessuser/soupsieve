@@ -225,15 +225,17 @@ Null = SelectorNull.null
 class SelectorTag(Immutable):
     """Selector tag."""
 
-    __slots__ = ("name", "prefix", "_hash")
+    __slots__ = ("name", "prefix", "universal", "_hash")
 
     name: str
     prefix: str | None
+    universal: bool
 
-    def __init__(self, name: str, prefix: str | None) -> None:
+    def __init__(self, name: str, prefix: str | None, universal: bool | None = None) -> None:
         """Initialize."""
 
-        super().__init__(name=name, prefix=prefix)
+        # Older pickles have only the name and prefix.
+        super().__init__(name=name, prefix=prefix, universal=name == '*' if universal is None else universal)
 
 
 class SelectorAttribute(Immutable):

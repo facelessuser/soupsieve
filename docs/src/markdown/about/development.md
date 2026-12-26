@@ -281,7 +281,7 @@ The null selector is like `Selector`, but it matches nothing. Internally, a sing
 class SelectorTag:
     """Selector tag."""
 
-    def __init__(self, name, prefix):
+    def __init__(self, name, prefix, universal=None):
         """Initialize."""
 ```
 
@@ -289,6 +289,7 @@ Attribute     | Description
 ------------- | -----------
 `name`        | `name` contains the tag name to match.
 `prefix`      | `prefix` contains the namespace prefix to match. `prefix` can also be `None`.
+`universal`   | `True` for the universal selector, but not for an escaped asterisk.
 
 
 ### `SelectorAttribute`
