@@ -1210,7 +1210,7 @@ class CSSMatch(_DocumentNav):
         """
 
         name = tag.name
-        if name is None or name == '*':
+        if name is None or tag.universal:
             return True
         el_name = el.name
         if name == el_name:
@@ -1228,7 +1228,7 @@ class CSSMatch(_DocumentNav):
 
         match = True
         # `*` without a prefix, often implied, matches any element if there is no default namespace, so skip the checks
-        if tag is not None and (tag.name != '*' or tag.prefix is not None or self.namespaces.get('') is not None):
+        if tag is not None and (not tag.universal or tag.prefix is not None or self.namespaces.get('') is not None):
             # Verify namespace
             if not self.match_tagname(el, tag):
                 match = False
@@ -2671,7 +2671,7 @@ class CSSMatch(_DocumentNav):
             if selector is ct.Null:
                 continue
             tag = selector.tag
-            if tag is None or tag.name == '*':
+            if tag is None or tag.universal:
                 return None
             names.add(tag.name if self.is_xml else self.lower(tag.name))
         return names
