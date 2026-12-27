@@ -27,6 +27,8 @@ icon: lucide/scroll-text
     `:out-of-range`, which depend on it, are fixed as well.
 -   **FIX**: Improve performance and memory usage of `:disabled`, and the pseudo-classes that depend on it, by checking
     every form element for a disabled `fieldset` the same way.
+-   **FIX**: An escaped asterisk in a type selector, such as `\*` or `\2a`, now matches only elements named `*`
+    instead of matching every element like the universal selector.
 
 ## 4.1.6
 
