@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not
+    record namespaces. A prefix mapped to an empty string now matches attributes in no namespace with any parser.
 -   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when given
     something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space, such as
     `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`. The error points at the
