@@ -85,6 +85,7 @@ pre
 precompiled
 prerelease
 prereleases
+programmatically
 pytest
 recurse
 recursing

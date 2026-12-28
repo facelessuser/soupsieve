@@ -1012,8 +1012,9 @@ class CSSParser:
         """Parse tag pattern from regex match."""
 
         prefix = css_unescape(m.group('tag_ns')[:-1]) if m.group('tag_ns') else None
-        tag = css_unescape(m.group('tag_name'))
-        sel.tag = ct.SelectorTag(tag, prefix)
+        # Only a bare asterisk is universal. An escape can produce the same name.
+        tag = m.group('tag_name')
+        sel.tag = ct.SelectorTag(css_unescape(tag), prefix, universal=tag == '*')
         has_selector = True
         return has_selector
 
