@@ -85,7 +85,7 @@ PSEUDO_SIMPLE_NO_MATCH = {
     ':future',
     ':host',
     ':hover',
-    ':local-link',
+    ':local-link',    ':modal',
     ':past',
     ':paused',
     ':picture-in-picture',
@@ -95,7 +95,7 @@ PSEUDO_SIMPLE_NO_MATCH = {
     ':stalled',
     ':target',
     ':target-within',
-    ':user-invalid',
+    ':user-invalid', ':user-valid',
     ':volume-locked',
     ':visited'
 }
