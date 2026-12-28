@@ -386,6 +386,19 @@ class TestNamespace(util.TestCase):
             flags=util.HTML5
         )
 
+    def test_attribute_namespace_plain_href(self):
+        """A plain attribute has no namespace even when the parser does not record namespaces."""
+
+        namespaces = {"xlink": "http://www.w3.org/1999/xlink", "empty": ""}
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib', 'xml'):
+            soup = self.soup('<a href="target"></a>', parser)
+            for selector in ('[xlink|href]', '[missing|href]', '[xlink|href=target]'):
+                with self.subTest(parser=parser, selector=selector):
+                    self.assertEqual(sv.select(selector, soup, namespaces=namespaces), [])
+            for selector in ('[href]', '[|href]', '[*|href]', '[empty|href]'):
+                with self.subTest(parser=parser, selector=selector):
+                    self.assertEqual(sv.select(selector, soup, namespaces=namespaces), [soup.a])
+
     def test_attribute_namespace_wildcard(self):
         """Test that `*|attr` matches the attribute in any namespace or in none."""
 

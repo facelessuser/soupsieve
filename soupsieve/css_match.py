@@ -1044,17 +1044,13 @@ class CSSMatch(_DocumentNav):
         has only HTML elements, so its attribute names are still matched case insensitively.
         """
 
+        # A missing prefix binding never matches. An empty `URI` means no namespace, as for `[|attr]`.
+        ns = self.namespaces.get(prefix) if prefix else ''
+        if ns is None:
+            return None
+
         value = None
         if self.supports_namespaces():
-            value = None
-            # If we have not defined namespaces, we can't very well find them, so don't bother trying.
-            if prefix:
-                ns = self.namespaces.get(prefix)
-                if ns is None:
-                    return None
-            else:
-                ns = None
-
             insensitive = self.names_insensitive(el)
             target = self.lower(attr) if insensitive else attr
             for k, v in self.iter_attributes(el):
@@ -1064,7 +1060,7 @@ class CSSMatch(_DocumentNav):
 
                 # Can't match a prefix attribute as we haven't specified one to match
                 # Try to match it normally as a whole `p:a` as selector may be trying `p\:a`.
-                if ns is None:
+                if not ns:
                     if (self.lower(k) if insensitive else k) == target:
                         value = v
                         break
@@ -1083,7 +1079,8 @@ class CSSMatch(_DocumentNav):
 
                 value = v
                 break
-        else:
+        elif not ns:
+            # A parser that does not record namespaces only provides attributes in no namespace.
             for k, v in self.iter_attributes(el):
                 if self.lower(attr) != self.lower(k):
                     continue
