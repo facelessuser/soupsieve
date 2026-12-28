@@ -1044,7 +1044,7 @@ class CSSMatch(_DocumentNav):
         has only HTML elements, so its attribute names are still matched case insensitively.
         """
 
-        # A missing prefix binding never matches. An empty URI means no namespace, as for [|attr].
+        # A missing prefix binding never matches. An empty `URI` means no namespace, as for `[|attr]`.
         ns = self.namespaces.get(prefix) if prefix else ''
         if ns is None:
             return None
