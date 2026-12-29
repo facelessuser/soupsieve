@@ -467,10 +467,11 @@ class TestNamespace(util.TestCase):
             escaped = sv.compile(escaped_sel, namespaces=bound)
             self.assertNotEqual(wildcard, escaped)
             self.assertEqual(pickle.loads(pickle.dumps(escaped)), escaped)
-            self.assertEqual(
-                [el['id'] for el in pickle.loads(pickle.dumps(escaped)).select(self.soup(xml, 'xml'))],
-                ["1"]
-            )
+            if util.LXML_PRESENT:
+                self.assertEqual(
+                    [el['id'] for el in pickle.loads(pickle.dumps(escaped)).select(self.soup(xml, 'xml'))],
+                    ["1"]
+                )
 
         # Older pickles without `universal_prefix` keep wildcard behavior for `*` prefixes.
         self.assertTrue(sv.ct.SelectorTag('item', '*').universal_prefix)
