@@ -117,6 +117,20 @@ class TestNthOfType(util.TestCase):
         self.assert_selector(markup, "root > :first-of-type", ['0', '1', '4'], flags=util.XML)
         self.assert_selector(markup, "root > :last-of-type", ['2', '3', '4'], flags=util.XML)
 
+    @util.requires_html5lib
+    def test_nth_of_type_foreign_case(self):
+        """Count SVG siblings by their exact names, just as a type selector matches them."""
+
+        import soupsieve as sv
+
+        soup = self.soup('<svg><linearGradient id="1"/></svg>', 'html5lib')
+        soup.svg.append(soup.new_tag('lineargradient', namespace=soup.svg.namespace, attrs={'id': '2'}))
+
+        for flags in (0, sv.NOCACHE):
+            for selector in ('svg > :nth-of-type(1)', 'svg > :nth-last-of-type(1)', 'svg > :only-of-type'):
+                with self.subTest(selector=selector, flags=flags):
+                    self.assertEqual([el['id'] for el in sv.select(selector, soup, flags=flags)], ['1', '2'])
+
     def test_many_distinct_types(self):
         """Test that siblings with many distinct tag names are scanned once, not once for each tag name."""
 

@@ -917,10 +917,10 @@ class CSSMatch(_DocumentNav):
         return self.get_tag_ns(el) == NS_XHTML
 
     def get_tag(self, el: bs4.Tag | None) -> str | None:
-        """Get tag."""
+        """Get the tag name with the same case rules as a type selector."""
 
         name = self.get_tag_name(el)
-        return self.lower(name) if name is not None and not self.is_xml else name
+        return self.lower(name) if name is not None and el is not None and self.names_insensitive(el) else name
 
     @staticmethod
     def find_text_dir(text: str) -> int | None:
