@@ -5,8 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
--   **FIX**: Selectors such as `:nth-of-type()` now count SVG elements with names that differ only in case as
-    separate types in HTML documents, just as type selectors match them.
+-   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
+    differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not
     record namespaces. A prefix mapped to an empty string now matches attributes in no namespace with any parser.
 -   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when given
