@@ -32,7 +32,9 @@ change.
 
 -   While attribute values are generally treated as case sensitive, HTML5 and HTML treat the `type` attribute
     special. The `type` attribute's value is always case insensitive. This is generally how most browsers treat `type`.
-    If you need `type` to be sensitive, you can use the `s` flag: `#!css [type="submit" s]`.
+    If you need `type` to be sensitive, you can use the `s` flag: `#!css [type="submit" s]`. As in browsers, this does
+    not apply when the attribute has a namespace prefix, such as `#!css [*|type="submit"]`, where you can use the `i` flag
+    if you need `type` to be insensitive.
 
 While Soup Sieve access is exposed through Beautiful Soup's API, Soup Sieve's API can always be imported and accessed
 directly for more controlled tag selection if needed.

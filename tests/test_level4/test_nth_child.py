@@ -115,3 +115,45 @@ class TestNthChild(util.TestCase):
             ":nth-child(odd/**/of)",
         ):
             self.assert_raises(selector, SelectorSyntaxError)
+
+    def test_nth_child_escapes(self):
+        """Test that the identifiers in `An+B of S` can be written with escapes, but numbers and delimiters can't."""
+
+        markup = '<div>' + ''.join(f'<p id="{i}"></p>' for i in range(1, 9)) + '</div>'
+        for escaped, plain in (
+            (r'\6e', 'n'),
+            (r'\n', 'n'),
+            (r'\4E', 'n'),
+            (r'+\6e', 'n'),
+            ('+/**/n', 'n'),
+            (r'+/**/\6e/**/-/**/2', 'n-2'),
+            (r'2\6e+1', '2n+1'),
+            (r'2\00006e+1', '2n+1'),
+            (r'2\6e  + 1', '2n+1'),
+            (r'3\6e -1', '3n-1'),
+            (r'3n\2d 1', '3n-1'),
+            (r'3n\2d  1', '3n-1'),
+            (r'3n\2d/**/1', '3n-1'),
+            (r'3n-\31', '3n-1'),
+            (r'3\6e/* \2a\2f */-1', '3n-1'),
+            (r'\2dn+3', '-n+3'),
+            (r'\-\n+3', '-n+3'),
+            (r'\65ven', 'even'),
+            (r'\65\76\65\6e', 'even'),
+            (r'\6f dd', 'odd'),
+            (r'\4f\44\64', 'odd'),
+            (r'2 \6f\66  p', '2 of p'),
+            (r'2 o\66/**/p', '2 of p'),
+            (r'2 \of p', '2 of p')
+        ):
+            with self.subTest(selector=escaped):
+                expected = [el['id'] for el in self.soup(markup, 'html.parser').select(f'p:nth-child({plain})')]
+                self.assertTrue(expected)
+                self.assert_selector(markup, f'p:nth-child({escaped})', expected, flags=util.HTML)
+
+        for selector in (
+            r'\6fdd', r'\32n', r'\32', r'n\+1', r'n+\31', r'n- \31', r'\2d 2n', r'\2b n', r'\6e 5', r'\6e of p',
+            '-/**/n', '+/**/2', '+ n', r'2 \6f\66 p', r'2 of\66 p', r'2\6e\6e'
+        ):
+            with self.subTest(selector=selector):
+                self.assert_raises(f'p:nth-child({selector})', SelectorSyntaxError)

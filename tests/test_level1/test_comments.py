@@ -187,3 +187,31 @@ class TestComments(util.TestCase):
         self.assert_raises('div/* comment', SelectorSyntaxError)
         self.assert_raises('div /* comment', SelectorSyntaxError)
         self.assert_raises('/* comment', SelectorSyntaxError)
+
+    def test_comments_inside_compound(self):
+        """Test that comments are allowed between the tokens of a compound selector, but whitespace is not."""
+
+        markup = '<div><p id="1" class="c" title="t"></p><p id="2"></p><a id="3"></a></div>'
+        for selector, expected in (
+            ('*/**/|p', ['1', '2']),
+            ('*|/**/p', ['1', '2']),
+            ('*/* a *//* | */|/**//**/p', ['1', '2']),
+            ('p[*/**/|title]', ['1']),
+            ('p[*|/**/title]', ['1']),
+            ('p[/**/*/**/|/**/title/**/=/**/t/**/i/**/]', ['1']),
+            ('p[title/**/|=t]', ['1']),
+            ('./**/c', ['1']),
+            ('p:/**/first-child', ['1']),
+            ('p:/**/not(./**/c)', ['2']),
+            ('p:/**/nth-child(2)', ['2']),
+            ('div >/**/:/**/is(a)', ['3'])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(markup, selector, expected, flags=util.HTML)
+
+        for selector in (
+            '*| p', 'p[*| title]', 'p[* |title]', '. c', 'p: first-child', '#/**/a', 'p:not/**/(a)', './* c',
+            'p[title~/**/=t]', 'p[title|/**/=t]'
+        ):
+            with self.subTest(selector=selector):
+                self.assert_raises(selector, SelectorSyntaxError)

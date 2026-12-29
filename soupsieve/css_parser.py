@@ -146,6 +146,22 @@ PSEUDO_SPECIAL = PSEUDO_CONTAINS | {
 
 PSEUDO_SUPPORTED = PSEUDO_SIMPLE | PSEUDO_SIMPLE_NO_MATCH | PSEUDO_COMPLEX | PSEUDO_COMPLEX_NO_MATCH | PSEUDO_SPECIAL
 
+
+def _escapable(*chars: str) -> str:
+    """
+    Get a pattern for one of the given ASCII characters, written literally or as a CSS escape.
+
+    A hex escape shorter than six digits can't be followed by another hex digit, as that digit would be part of
+    the escape. A character that is a hex digit can only be escaped by its code point.
+    """
+
+    literal = ''.join(re.escape(c) for c in chars)
+    simple = ''.join(re.escape(c) for c in chars if c not in '0123456789abcdefABCDEF')
+    codes = '|'.join(''.join(f'[{d}{d.upper()}]' if d.isalpha() else d for d in f'{ord(c):x}') for c in chars)
+    hexadecimal = fr'(?:0000(?:{codes})|0{{0,3}}(?:{codes})(?![a-fA-F0-9])){WS}?+'
+    return fr'(?:[{literal}]|\\(?:{f"[{simple}]|" if simple else ""}{hexadecimal}))'
+
+
 # Sub-patterns parts
 # Whitespace
 NEWLINE = r'(?>\r\n|[\n\f\r])'
@@ -166,13 +182,22 @@ IDENTIFIER = fr'''
 (?:(?:--|-?+(?:{IDENT_START}|{CSS_ESCAPES}))
 (?:{IDENT_CHAR}|{CSS_ESCAPES})*+)
 '''
-# A dash, literal or escaped. A hex escape shorter than six digits can't be followed by another hex digit,
-# as that digit would be part of the escape.
-DASH = fr'(?:-|\\(?:-|(?:00002[dD]|0{{0,3}}2[dD](?![a-fA-F0-9])){WS}?+))'
-# `nth` content
-NTH = fr'[-+]?+(?:[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+[-+]{WSC}*+[0-9]++)?+'
+# A dash, literal or escaped.
+DASH = _escapable('-')
+# `nth` content. The `n`, and a dash or digits directly joined to it, are part of an identifier or a unit, so they can
+# be escaped, such as `\6e` for `n`. Other signs and digits can't be, as they are part of a number or are a delimiter.
+# Comments can follow the `+` of `+n`, as it is a delimiter, but not the dash of `-n`.
+NTH_N = _escapable('n', 'N')
+NTH_DIGIT = _escapable(*'0123456789')
+NTH = fr'''
+(?:(?:[-+]?+[0-9]++|\+{COMMENTS}*+|{DASH})?+{NTH_N}
+(?:{DASH}{NTH_DIGIT}++|{DASH}{WSC}*+[0-9]++|{WSC}*+[-+]{WSC}*+[0-9]++)?+|
+[-+]?+[0-9]++)
+'''
 # `nth` keywords: `even` and `odd`
-NTH_KEYWORD = r'(?:[eE][vV][eE][nN]|[oO][dD][dD])'
+NTH_KEYWORD = '|'.join(''.join(_escapable(c, c.upper()) for c in word) for word in ('even', 'odd'))
+# `nth` keyword before a selector list: `of`
+NTH_OF = _escapable('o', 'O') + _escapable('f', 'F') + fr'(?!{IDENT_CHAR}|\\)'
 # Value: quoted string or identifier
 VALUE = fr'''
 (?:"(?:{CSS_STRING_ESCAPES}|[^\\"\r\n\f])*+"|
@@ -180,24 +205,33 @@ VALUE = fr'''
 {IDENTIFIER})
 '''
 # Attribute value comparison. `!=` is handled special as it is non-standard.
-ATTR = fr'(?:{WSC}*+(?P<cmp>[!~^|*$]?+=){WSC}*+(?P<value>{VALUE})(?:{WSC}*+(?P<case>[isIS]))?+)?+'
+ATTR_CASE = _escapable('i', 's', 'I', 'S')
+ATTR = fr'(?:{WSC}*+(?P<cmp>[!~^|*$]?+=){WSC}*+(?P<value>{VALUE})(?:{WSC}*+(?P<case>{ATTR_CASE}))?+)?+'
 
 # Selector patterns
+# Comments, but not whitespace, are allowed between the tokens of a compound selector, such as after the `.` of a class.
+# There are none in an ID, as `#id` is a single token.
 # IDs (`#id`)
 PAT_ID = fr'\#{IDENTIFIER}'
 # Classes (`.class`)
-PAT_CLASS = fr'\.{IDENTIFIER}'
+PAT_CLASS = fr'\.{COMMENTS}*+(?P<class>{IDENTIFIER})'
 # Prefix:Tag (`prefix|tag`)
-PAT_TAG = fr'(?P<tag_ns>(?:{IDENTIFIER}|\*)?+\|)?+(?P<tag_name>{IDENTIFIER}|\*)'
+PAT_TAG = fr'''
+(?P<tag_ns>(?:(?P<tag_prefix>{IDENTIFIER}|\*){COMMENTS}*+)?+\|{COMMENTS}*+)?+(?P<tag_name>{IDENTIFIER}|\*)
+'''
 # Attributes (`[attr]`, `[attr=value]`, etc.)
-PAT_ATTR = fr'\[{WSC}*+(?P<attr_ns>(?:{IDENTIFIER}|\*)?+\|(?!=))?+(?P<attr_name>{IDENTIFIER}){ATTR}{WSC}*+\]'
-# Pseudo class (`:pseudo-class`, `:pseudo-class(`)
-PAT_PSEUDO_CLASS = fr'(?P<name>:{IDENTIFIER})(?P<open>\({WSC}*+)?+'
+PAT_ATTR = fr'''
+\[{WSC}*+(?:(?:(?P<attr_prefix>{IDENTIFIER}|\*){COMMENTS}*+)?+\|(?!=){COMMENTS}*+)?+
+(?P<attr_name>{IDENTIFIER}){ATTR}{WSC}*+\]
+'''
+# Pseudo class (`:pseudo-class`, `:pseudo-class(`). The name does not include the colon, see `get_pseudo_name()`.
+PAT_PSEUDO_CLASS = fr':{COMMENTS}*+(?P<name>{IDENTIFIER})(?P<open>\({WSC}*+)?+'
 # Pseudo class special patterns. Matches `:pseudo-class(` for special case pseudo classes.
-PAT_PSEUDO_CLASS_SPECIAL = fr'(?P<name>:{IDENTIFIER})(?P<open>\({WSC}*+)'
+PAT_PSEUDO_CLASS_SPECIAL = fr':{COMMENTS}*+(?P<name>{IDENTIFIER})(?P<open>\({WSC}*+)'
 # Custom pseudo class (`:--custom-pseudo`). The name is any identifier that starts with two dashes, escaped or not.
 # https://drafts.csswg.org/css-extensions-1/#typedef-extension-name
-PAT_PSEUDO_CLASS_CUSTOM = fr'(?P<name>:(?={DASH}{{2}}){IDENTIFIER})'
+CUSTOM_NAME = fr'(?={DASH}{{2}}){IDENTIFIER}'
+PAT_PSEUDO_CLASS_CUSTOM = fr':{COMMENTS}*+(?P<name>{CUSTOM_NAME})'
 # Nesting ampersand selector. Matches `&`
 PAT_AMP = r'&'
 # Closing pseudo group (`)`)
@@ -209,7 +243,7 @@ PAT_AT_RULE = fr'@{IDENTIFIER}'
 # Pseudo class `nth-child` (`:nth-child(an+b [of S]?)`, `:first-child`, etc.)
 PAT_PSEUDO_NTH_CHILD = fr'''
 (?P<pseudo_nth_child>{PAT_PSEUDO_CLASS_SPECIAL}
-(?P<nth_child>{NTH}|{NTH_KEYWORD}))(?:{WSC}*+\)|(?P<of>{WSC}++[oO][fF](?!{IDENT_CHAR}|\\){WSC}*+))
+(?P<nth_child>{NTH}|{NTH_KEYWORD}))(?:{WSC}*+\)|(?P<of>{WSC}++{NTH_OF}{WSC}*+))
 '''
 # Pseudo class `nth-of-type` (`:nth-of-type(an+b)`, `:first-of-type`, etc.)
 PAT_PSEUDO_NTH_TYPE = fr'''
@@ -233,15 +267,19 @@ PAT_PSEUDO_CONTAINS = fr'{PAT_PSEUDO_CLASS_SPECIAL}(?P<values>{VALUE}(?:{WSC}*+,
 # CSS escape pattern
 RE_CSS_ESC = re.compile(fr'(?:(\\[a-fA-F0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\\\Z))')
 RE_CSS_STR_ESC = re.compile(fr'(?:(\\[a-fA-F0-9]{{1,6}}+{WS}?+)|(\\[^\r\n\f])|(\\\Z)|(\\{NEWLINE}))')
-# Pattern to break up `nth` specifiers
-RE_NTH = re.compile(fr'(?P<s1>[-+])?+(?P<a>[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+')
+# Pattern to find comments
+RE_COMMENTS = re.compile(COMMENTS)
+# Pattern to break up valid `nth` specifiers, once any escapes are resolved
+RE_NTH = re.compile(
+    fr'(?P<s1>[-+])?+{WSC}*+(?P<a>[0-9]++[nN]?+|[nN])(?:(?<=[nN]){WSC}*+(?P<s2>[-+]){WSC}*+(?P<b>[0-9]++))?+'
+)
 # Pattern to iterate multiple values.
 RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.X)
 # Pattern to match as much of a list of values as is valid, used to find where an invalid list goes wrong.
 RE_VALID_VALUES = re.compile(fr'(?:{VALUE}{WSC}*+,{WSC}*+)*+(?:{VALUE}{WSC}*+)?+', re.X)
 # Whitespace checks
 RE_WS = re.compile(WS)
-RE_CUSTOM = re.compile(fr'^{PAT_PSEUDO_CLASS_CUSTOM}\Z', re.X)
+RE_CUSTOM = re.compile(fr'^:{CUSTOM_NAME}\Z', re.X)
 RE_PSEUDO_CLASS_SPECIAL = re.compile(PAT_PSEUDO_CLASS_SPECIAL, re.X)
 RE_PSEUDO_IGNORE = re.compile(PAT_PSEUDO_CLASS, re.X)
 RE_PSEUDO_NAME = re.compile(fr'^:{IDENTIFIER}\Z', re.X)
@@ -359,6 +397,12 @@ def normalize_name(name: str) -> str:
     if '\\' in name or '\x00' in name:
         name = css_unescape(name.replace('\x00', '\ufffd'))
     return util.ascii_lower(name)
+
+
+def get_pseudo_name(m: Match[str]) -> str:
+    """Get the normalized pseudo-class name, with its colon, from a match. Comments can follow the colon."""
+
+    return ':' + normalize_name(m.group('name'))
 
 
 def normalize_pseudo_names(names: Iterable[str]) -> frozenset[str]:
@@ -484,7 +528,7 @@ class SpecialPseudoPattern(SelectorPattern):
 
         m = RE_PSEUDO_CLASS_SPECIAL.match(selector, index)
         if m:
-            pattern = self.patterns.get(normalize_name(m.group('name')))
+            pattern = self.patterns.get(get_pseudo_name(m))
             if pattern:
                 return pattern.match(selector, index, flags)
         return None
@@ -936,9 +980,9 @@ class CSSParser:
         """Create attribute selector from the returned regex match."""
 
         op = m.group('cmp')
-        case = util.ascii_lower(m.group('case')) if m.group('case') else None
+        case = util.ascii_lower(css_unescape(m.group('case'))) if m.group('case') else None
         # Only a bare asterisk is a wildcard namespace prefix. An escape can produce the same name.
-        raw_ns = m.group('attr_ns')[:-1] if m.group('attr_ns') else ''
+        raw_ns = m.group('attr_prefix') or ''
         ns = css_unescape(raw_ns) if raw_ns else ''
         attr = css_unescape(m.group('attr_name'))
         html_insensitive = False
@@ -948,7 +992,9 @@ class CSSParser:
 
         if case:
             ignore_case = case == 'i'
-        elif util.ascii_lower(attr) in HTML_CASE_INSENSITIVE_ATTRIBUTES:
+        elif not raw_ns and util.ascii_lower(attr) in HTML_CASE_INSENSITIVE_ATTRIBUTES:
+            # The HTML specification does not mention namespaces, but all browsers only do this without a prefix. They
+            # disagree on an empty one, such as `[|type=a]`, so that follows the specification, as Firefox does.
             ignore_case = True
             html_insensitive = True
         else:
@@ -1016,7 +1062,7 @@ class CSSParser:
         """Parse tag pattern from regex match."""
 
         # Only a bare asterisk is universal. An escape can produce the same name.
-        raw_prefix = m.group('tag_ns')[:-1] if m.group('tag_ns') else None
+        raw_prefix = (m.group('tag_prefix') or '') if m.group('tag_ns') else None
         prefix = css_unescape(raw_prefix) if raw_prefix is not None else None
         tag = m.group('tag_name')
         sel.tag = ct.SelectorTag(
@@ -1033,7 +1079,7 @@ class CSSParser:
         set it to `None` in the dictionary so we can avoid an infinite loop.
         """
 
-        pseudo = normalize_name(m.group('name'))
+        pseudo = get_pseudo_name(m)
         selector = self.custom.get(pseudo) if self.custom is not None else None
         if selector is None:
             raise SelectorSyntaxError(
@@ -1062,7 +1108,7 @@ class CSSParser:
 
         context = None
         complex_pseudo = False
-        pseudo = normalize_name(m.group('name'))
+        pseudo = get_pseudo_name(m)
         if m.group('open'):
             complex_pseudo = True
         if complex_pseudo and pseudo in PSEUDO_COMPLEX:
@@ -1170,8 +1216,13 @@ class CSSParser:
             postfix = '_child'
         else:
             postfix = '_type'
-        mdict['name'] = normalize_name(mdict['name'])
-        content = util.ascii_lower(cast(str, mdict.get('nth' + postfix)))
+        mdict['name'] = get_pseudo_name(m)
+        content = cast(str, mdict.get('nth' + postfix))
+        if '\\' in content:
+            # Remove comments first, as they can contain what looks like an escape. Leave a space, so what follows one
+            # does not become part of an escape before it.
+            content = css_unescape(RE_COMMENTS.sub(' ', content))
+        content = util.ascii_lower(content)
         if content == 'even':
             # 2n
             s1 = 2
@@ -1380,7 +1431,7 @@ class CSSParser:
 
         selector = m.group(0)
         if selector.startswith('.'):
-            sel.classes.append(css_unescape(selector[1:]))
+            sel.classes.append(css_unescape(m.group('class')))
         else:
             sel.ids.append(css_unescape(selector[1:]))
         has_selector = True
@@ -1389,7 +1440,7 @@ class CSSParser:
     def parse_pseudo_contains(self, sel: _Selector, m: Match[str], has_selector: bool) -> bool:
         """Parse contains."""
 
-        pseudo = normalize_name(m.group('name'))
+        pseudo = get_pseudo_name(m)
         if pseudo == ":contains":
             warnings.warn(  # noqa: B028
                 "The pseudo class ':contains' is deprecated, ':-soup-contains' should be used moving forward.",
@@ -1457,9 +1508,9 @@ class CSSParser:
             # Handle parts
             if self.ignore:
                 mi = RE_PSEUDO_IGNORE.match(m.group(0))
-                if mi is not None and normalize_name(mi.group('name')) in self.ignore:
+                if mi is not None and get_pseudo_name(mi) in self.ignore:
                     raise SelectorSyntaxError(
-                        f"The selector '{mi.group('name')}' at position {m.start(0)}, has been disallowed",
+                        f"The selector ':{mi.group('name')}' at position {m.start(0)}, has been disallowed",
                         self.pattern,
                         m.start(0)
                     )

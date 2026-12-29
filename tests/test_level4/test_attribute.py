@@ -91,6 +91,48 @@ class TestAttribute(util.TestCase):
             flags=util.HTML
         )
 
+    def test_attribute_escaped_flag(self):
+        """Test that the case flag is an identifier, so it can be written with escapes."""
+
+        markup = '<p id="1" title="A"></p><p id="2" title="a"></p>'
+        for selector, expected in (
+            (r'[title=a \69]', ['1', '2']),
+            (r'[title=a \49 ]', ['1', '2']),
+            (r'[title="a"\i]', ['1', '2']),
+            (r'[title=a \73]', ['2']),
+            (r'[title=a \000053]', ['2'])
+        ):
+            with self.subTest(selector=selector):
+                self.assert_selector(markup, selector, expected, flags=util.HTML)
+
+        for selector in (r'[title=a \6a]', r'[title=a \69 i]', r'[title=a i\69]', r'[title=a \0000069]'):
+            with self.subTest(selector=selector):
+                self.assert_raises(selector, SelectorSyntaxError)
+
+    @util.requires_html5lib
+    def test_attribute_prefix_type_case(self):
+        """Test that the values of attributes such as `type` only ignore case by default without a prefix."""
+
+        import soupsieve as sv
+        from bs4.element import NamespacedAttribute
+
+        xhtml = 'http://www.w3.org/1999/xhtml'
+        soup = self.soup('<p id="1" type="A"></p><p id="2"></p>', 'html5lib')
+        soup.find(id='2')[NamespacedAttribute('h', 'type', xhtml)] = 'A'
+        for selector, expected in (
+            ('[type=a]', ['1']),
+            ('h|*[type=a]', ['1']),
+            ('[|type=a]', ['1']),
+            ('[*|type=a]', []),
+            ('[h|type=a]', []),
+            ('[*|type=A]', ['1', '2']),
+            ('[h|type=A]', ['2']),
+            ('[*|type=a i]', ['1', '2']),
+            ('p[*|type!=a]', ['1', '2'])
+        ):
+            with self.subTest(selector=selector):
+                self.assertEqual([el['id'] for el in sv.select(selector, soup, namespaces={'h': xhtml})], expected)
+
 
 @pytest.fixture(params=['html.parser', 'html5lib', 'lxml', 'xml'])
 def parser(request):

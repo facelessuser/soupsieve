@@ -35,6 +35,13 @@ icon: lucide/scroll-text
     instead of matching every element like the universal selector.
 -   **FIX**: An escaped asterisk in a namespace prefix, such as `\*|div` or `[\*|href]`, is now treated as a literal
     prefix name instead of matching every namespace like `*|`.
+-   **FIX**: The value of an attribute that HTML treats as case insensitive, such as `type`, is now only matched that way
+    when the attribute selector has no namespace prefix, as browsers do. `[*|type=a]` and `[ns|type=a]` no longer match
+    `type="A"`. Use the `i` flag, such as `[*|type=a i]`, to ignore case.
+-   **FIX**: Keywords written with CSS escapes are now accepted in `:nth-child()` and related pseudo-classes, such as
+    `:nth-child(2\6e+1)`, and as the `i` or `s` flag of an attribute selector, such as `[attr=value \69]`.
+-   **FIX**: Comments are now accepted between any two parts of a compound selector, as CSS allows, such as in
+    `ns/**/|name`, `[ns|/**/attr]`, `./**/class`, and `:/**/not(a)`.
 
 ## 4.1.6
 
