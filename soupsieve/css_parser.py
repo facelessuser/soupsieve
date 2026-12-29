@@ -937,7 +937,9 @@ class CSSParser:
 
         op = m.group('cmp')
         case = util.ascii_lower(m.group('case')) if m.group('case') else None
-        ns = css_unescape(m.group('attr_ns')[:-1]) if m.group('attr_ns') else ''
+        # Only a bare asterisk is a wildcard namespace prefix. An escape can produce the same name.
+        raw_ns = m.group('attr_ns')[:-1] if m.group('attr_ns') else ''
+        ns = css_unescape(raw_ns) if raw_ns else ''
         attr = css_unescape(m.group('attr_name'))
         html_insensitive = False
         pattern = None
@@ -961,7 +963,9 @@ class CSSParser:
             inverse = op.startswith('!')
 
         # Append the attribute selector
-        sel_attr = ct.SelectorAttribute(attr, ns, pattern, pattern2, inverse, ignore_case)
+        sel_attr = ct.SelectorAttribute(
+            attr, ns, pattern, pattern2, inverse, ignore_case, universal_prefix=raw_ns == '*'
+        )
         sel.attributes.append(sel_attr)
 
         has_selector = True
@@ -1011,10 +1015,13 @@ class CSSParser:
     def parse_tag_pattern(self, sel: _Selector, m: Match[str], has_selector: bool) -> bool:
         """Parse tag pattern from regex match."""
 
-        prefix = css_unescape(m.group('tag_ns')[:-1]) if m.group('tag_ns') else None
         # Only a bare asterisk is universal. An escape can produce the same name.
+        raw_prefix = m.group('tag_ns')[:-1] if m.group('tag_ns') else None
+        prefix = css_unescape(raw_prefix) if raw_prefix is not None else None
         tag = m.group('tag_name')
-        sel.tag = ct.SelectorTag(css_unescape(tag), prefix, universal=tag == '*')
+        sel.tag = ct.SelectorTag(
+            css_unescape(tag), prefix, universal=tag == '*', universal_prefix=raw_prefix == '*'
+        )
         has_selector = True
         return has_selector
 

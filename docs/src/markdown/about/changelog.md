@@ -31,6 +31,8 @@ icon: lucide/scroll-text
     every form element for a disabled `fieldset` the same way.
 -   **FIX**: An escaped asterisk in a type selector, such as `\*` or `\2a`, now matches only elements named `*`
     instead of matching every element like the universal selector.
+-   **FIX**: An escaped asterisk in a namespace prefix, such as `\*|div` or `[\*|href]`, is now treated as a literal
+    prefix name instead of matching every namespace like `*|`.
 
 ## 4.1.6
 
