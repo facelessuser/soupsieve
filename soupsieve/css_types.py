@@ -225,23 +225,37 @@ Null = SelectorNull.null
 class SelectorTag(Immutable):
     """Selector tag."""
 
-    __slots__ = ("name", "prefix", "universal", "_hash")
+    __slots__ = ("name", "prefix", "universal", "universal_prefix", "_hash")
 
     name: str
     prefix: str | None
     universal: bool
+    universal_prefix: bool
 
-    def __init__(self, name: str, prefix: str | None, universal: bool | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        prefix: str | None,
+        universal: bool | None = None,
+        universal_prefix: bool | None = None
+    ) -> None:
         """Initialize."""
 
-        # Older pickles have only the name and prefix.
-        super().__init__(name=name, prefix=prefix, universal=name == '*' if universal is None else universal)
+        # Older pickles omit the universal flags.
+        super().__init__(
+            name=name,
+            prefix=prefix,
+            universal=name == '*' if universal is None else universal,
+            universal_prefix=prefix == '*' if universal_prefix is None else universal_prefix
+        )
 
 
 class SelectorAttribute(Immutable):
     """Selector attribute rule."""
 
-    __slots__ = ("attribute", "prefix", "pattern", "xml_type_pattern", "inverse", "ignore_case", "_hash")
+    __slots__ = (
+        "attribute", "prefix", "pattern", "xml_type_pattern", "inverse", "ignore_case", "universal_prefix", "_hash"
+    )
 
     attribute: str
     prefix: str
@@ -249,6 +263,7 @@ class SelectorAttribute(Immutable):
     xml_type_pattern: Pattern[str] | None
     inverse: bool
     ignore_case: bool
+    universal_prefix: bool
 
     def __init__(
         self,
@@ -257,7 +272,8 @@ class SelectorAttribute(Immutable):
         pattern: Pattern[str] | None,
         xml_type_pattern: Pattern[str] | None,
         inverse: bool,
-        ignore_case: bool = False
+        ignore_case: bool = False,
+        universal_prefix: bool | None = None
     ) -> None:
         """
         Initialize.
@@ -272,7 +288,9 @@ class SelectorAttribute(Immutable):
             pattern=pattern,
             xml_type_pattern=xml_type_pattern,
             inverse=inverse,
-            ignore_case=ignore_case
+            ignore_case=ignore_case,
+            # Older pickles omit `universal_prefix`.
+            universal_prefix=prefix == '*' if universal_prefix is None else universal_prefix
         )
 
 

@@ -1153,7 +1153,7 @@ class CSSMatch(_DocumentNav):
         # Verify prefix matches
         elif (
             tag.prefix and
-            tag.prefix != '*' and (tag_ns is None or namespace != tag_ns)
+            not tag.universal_prefix and (tag_ns is None or namespace != tag_ns)
         ):
             match = False
         return match
@@ -1172,7 +1172,7 @@ class CSSMatch(_DocumentNav):
                 else:
                     pattern = a.pattern
                     ignore_case = a.ignore_case
-                if a.prefix == '*':
+                if a.universal_prefix:
                     if not self.match_attribute_wildcard(el, a, pattern, ignore_case):
                         match = False
                         break

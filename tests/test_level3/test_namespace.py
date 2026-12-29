@@ -399,6 +399,85 @@ class TestNamespace(util.TestCase):
                 with self.subTest(parser=parser, selector=selector):
                     self.assertEqual(sv.select(selector, soup, namespaces=namespaces), [soup.a])
 
+    def test_escaped_wildcard_namespace_prefix(self):
+        """An escaped asterisk in a namespace prefix is a literal prefix name, not a wildcard."""
+
+        import pickle
+
+        xml = """
+        <root id="0" xmlns:a="http://example.com/a" xmlns:b="http://example.com/b">
+          <a:item id="1" a:href="x" href="y"/>
+          <b:item id="2" b:href="z"/>
+          <item id="3" href="w"/>
+        </root>
+        """
+        bound = {"*": "http://example.com/a"}
+        empty = {"*": ""}
+
+        for selector, namespaces, expected in (
+            (r"\*|item", None, []),
+            (r"\2a |item", None, []),
+            (r"\*|item", bound, ["1"]),
+            (r"\2a |item", bound, ["1"]),
+            (r"\*|*", bound, ["1"]),
+            (r"\*|item", empty, ["3"]),
+            (r"[\*|href]", None, []),
+            (r"[\2a |href]", None, []),
+            (r"[\*|href]", bound, ["1"]),
+            (r"[\2a |href]", bound, ["1"]),
+            (r"[\*|href='x']", bound, ["1"]),
+            (r"[\*|href='z']", bound, []),
+            (r"[id][\*|href!='x']", bound, ["0", "2", "3"]),
+            (r"[\*|href]", empty, ["1", "3"]),
+            (r"[\*|href='w']", empty, ["3"])
+        ):
+            with self.subTest(mode="xml", selector=selector, namespaces=namespaces):
+                self.assert_selector(xml, selector, expected, namespaces=namespaces, flags=util.XML)
+
+        # Across HTML parsers, an unbound escaped prefix must never act as a wildcard.
+        html = """
+        <div>
+          <a id="1" href="plain"></a>
+          <svg xmlns:xlink="http://www.w3.org/1999/xlink">
+            <a id="2" xlink:href="svglink"></a>
+          </svg>
+        </div>
+        """
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            soup = self.soup(html, parser)
+            for selector in (r"\*|a", r"\2a |a", r"[\*|href]", r"[\2a |href]"):
+                with self.subTest(parser=parser, selector=selector):
+                    self.assertEqual(sv.select(selector, soup), [])
+            if parser == 'html5lib':
+                self.assertEqual(
+                    [el['id'] for el in sv.select(r"\*|a", soup, namespaces={"*": "http://www.w3.org/2000/svg"})],
+                    ["2"]
+                )
+                self.assertEqual(
+                    [
+                        el['id']
+                        for el in sv.select(r"[\*|href]", soup, namespaces={"*": "http://www.w3.org/1999/xlink"})
+                    ],
+                    ["2"]
+                )
+
+        # Compiled selectors distinguish escaped prefixes from a wildcard across pickle round trips.
+        for wildcard_sel, escaped_sel in (("*|item", r"\*|item"), ("[*|href]", r"[\*|href]")):
+            wildcard = sv.compile(wildcard_sel, namespaces=bound)
+            escaped = sv.compile(escaped_sel, namespaces=bound)
+            self.assertNotEqual(wildcard, escaped)
+            self.assertEqual(pickle.loads(pickle.dumps(escaped)), escaped)
+            self.assertEqual(
+                [el['id'] for el in pickle.loads(pickle.dumps(escaped)).select(self.soup(xml, 'xml'))],
+                ["1"]
+            )
+
+        # Older pickles without `universal_prefix` keep wildcard behavior for `*` prefixes.
+        self.assertTrue(sv.ct.SelectorTag('item', '*').universal_prefix)
+        self.assertFalse(sv.ct.SelectorTag('item', 'a').universal_prefix)
+        self.assertTrue(sv.ct.SelectorAttribute('href', '*', None, None, False).universal_prefix)
+        self.assertFalse(sv.ct.SelectorAttribute('href', 'a', None, None, False).universal_prefix)
+
     def test_attribute_namespace_wildcard(self):
         """Test that `*|attr` matches the attribute in any namespace or in none."""
 
