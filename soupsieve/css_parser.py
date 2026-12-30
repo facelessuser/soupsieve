@@ -1403,9 +1403,7 @@ class CSSParser:
                 )
 
             # If we are in a forgiving pseudo class, just make the selector a "no match"
-            if combinator == COMMA_COMBINATOR:
-                self.increment_count()
-                del relations[:]
+            self.increment_count()
         else:
             if not sel.tag and (not is_pseudo or combinator != COMMA_COMBINATOR):
                 # Implied `*`, so that the default namespace applies. Within a pseudo-class,
@@ -1621,7 +1619,6 @@ class CSSParser:
             # Handle normal pseudo-classes with empty slots like `:is()` etc.
             self.increment_count()
             sel.no_match = True
-            del relations[:]
             selectors.append(sel)
             has_selector = True
 
