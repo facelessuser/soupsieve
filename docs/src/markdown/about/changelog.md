@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
+    column instead of line 1, column 1.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not

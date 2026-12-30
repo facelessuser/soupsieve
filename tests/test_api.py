@@ -1296,6 +1296,17 @@ class TestSyntaxErrorReporting(util.TestCase):
         self.assertEqual(e.line, 3)
         self.assertEqual(e.col, 3)
 
+    def test_syntax_error_at_end_of_multiple_lines(self):
+        """Test that an error at the end of a multiline selector has the right position."""
+
+        for newline in ('\n', '\r\n'):
+            with self.assertRaises(sv.SelectorSyntaxError) as cm:
+                sv.compile(f'div{newline}:is(p')
+            e = cm.exception
+            self.assertEqual(e.context, '    div\n--> :is(p\n         ^')
+            self.assertEqual(e.line, 2)
+            self.assertEqual(e.col, 6)
+
     def test_simple_syntax_error(self):
         """Test a simple syntax error (no context)."""
 
