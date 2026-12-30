@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: ID and class selectors now look for the exact attribute names `id` and `class` on SVG and MathML
     elements in HTML documents, just like attribute selectors.
+-   **FIX**: `:lang()` now looks for the exact attribute name `lang` on SVG elements in HTML documents, and for the
+    exact names `http-equiv` and `content` on a `meta` element in XHTML documents parsed as XML, as browsers do.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not

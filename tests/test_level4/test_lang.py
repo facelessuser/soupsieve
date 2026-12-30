@@ -386,6 +386,25 @@ class TestLang(util.TestCase):
 
         self.assert_selector(markup, "i:lang(de)", ['1'], flags=util.PYHTML)
 
+    def test_language_in_header_name_case(self):
+        """Test that the attribute names of a `meta` are only case insensitive in HTML, not in XHTML."""
+
+        markup = """
+        <html xmlns="http://www.w3.org/1999/xhtml">
+        <head><meta {}="content-language" {}="de"/></head>
+        <body><p id="1"></p></body>
+        </html>
+        """
+
+        for names, ids in (
+            (('http-equiv', 'content'), ['1']),
+            (('HTTP-EQUIV', 'content'), []),
+            (('http-equiv', 'CONTENT'), [])
+        ):
+            with self.subTest(names=names):
+                self.assert_selector(markup.format(*names), 'p:lang(de)', ids, flags=util.XHTML)
+                self.assert_selector(markup.format(*names), 'p:lang(de)', ['1'], flags=util.HTML)
+
     def test_language_in_header_only_html_meta(self):
         """Test that only a `meta` in the HTML namespace sets the language."""
 

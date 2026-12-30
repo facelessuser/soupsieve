@@ -358,16 +358,17 @@ class TestAttribute(util.TestCase):
         self.assert_selector(markup, '[ID]', ['0', '1', '2', '3', '4'], flags=util.PYHTML)
 
     @util.requires_html5lib
-    def test_foreign_id_and_class_names(self):
-        """ID and class selectors use the same attribute name case rules as attribute selectors."""
+    def test_foreign_attribute_names(self):
+        """Every selector that reads an attribute uses the same name case rules as attribute selectors."""
 
         soup = self.soup('<div></div><svg><g/></svg>', 'html5lib')
-        # The HTML parser lowercases these names, so set them after parsing.
+        # The HTML parser converts these names to lowercase, so set them after parsing.
         for tag in (soup.div, soup.g):
             tag['ID'] = 'item'
             tag['CLASS'] = 'icon'
+            tag['LANG'] = 'de'
 
-        for selector in ('#item', '.icon', '[id=item]', '[class~=icon]'):
+        for selector in ('#item', '.icon', ':lang(de)', '[id=item]', '[class~=icon]', '[lang=de]'):
             with self.subTest(selector=selector):
                 self.assertEqual(soup.select(selector), [soup.div])
 
