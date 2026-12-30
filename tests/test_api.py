@@ -682,6 +682,52 @@ class TestSoupSieve(util.TestCase):
         matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
         self.assertEqual([el.name for el in matcher.select()], ['p'])
 
+    def test_select_skips_elements_without_attributes(self):
+        """Test that `select()` only skips elements without attributes when every selector needs one."""
+
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup('<div><p></p><p id="a"></p><p class="b"></p><p title=""></p></div>', 'html.parser')
+        div, plain, with_id, with_class, with_title = soup.find_all(True)
+        for pattern, needed, expected in (
+            ('#a', True, [with_id]),
+            ('.b', True, [with_class]),
+            ('[title]', True, [with_title]),
+            ('[*|title]', True, [with_title]),
+            ('[title=""]', True, [with_title]),
+            ('#a, p.b', True, [with_id, with_class]),
+            ('.b, :focus', True, [with_class]),
+            ('[title!=x][id]', True, [with_id]),
+            ('div > .b', True, [with_class]),
+            # An element without attributes can match any of these.
+            ('.b, div', False, [div, with_class]),
+            ('[title], div', False, [div, with_title]),
+            ('p[title!=""]', False, [plain, with_id, with_class]),
+            ('p[*|title!=""]', False, [plain, with_id, with_class]),
+            ('p:not(.b)', False, [plain, with_id, with_title]),
+            ('div:has(.b)', False, [div]),
+            (':is(.b, div)', False, [div, with_class])
+        ):
+            with self.subTest(pattern=pattern):
+                compiled = sv.compile(pattern)
+                matcher = sv.css_match.CSSMatch(compiled.selectors, soup, None, 0)
+                self.assertEqual(matcher.needs_attributes(), needed)
+                self.assertEqual([id(el) for el in compiled.select(soup)], [id(el) for el in expected])
+
+    def test_iselect_attributes_changed_while_iterating(self):
+        """Test that an element is only checked for attributes when `iselect()` reaches it."""
+
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup('<p class="a"></p><p></p><p class="a"></p>', 'html.parser')
+        first, second, third = soup.find_all('p')
+        matches = sv.iselect('.a', soup, flags=sv.util.NOCACHE)
+        self.assertIs(next(matches), first)
+        second['class'] = 'a'
+        del third['class']
+        self.assertIs(next(matches), second)
+        self.assertEqual(list(matches), [])
+
     def test_uses_scope(self):
         """Test finding `:scope` or `&` in any part of a selector, nested ones included."""
 

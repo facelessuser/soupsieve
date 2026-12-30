@@ -516,7 +516,7 @@ class _DocumentNav:
         classes = self.get_attribute_by_name(el, 'class', [])
         if isinstance(classes, str):
             classes = RE_NOT_WS.findall(classes)
-        return cast(Sequence[str], classes)
+        return cast('Sequence[str]', classes)
 
     def get_text(self, el: bs4.Tag) -> str:
         """Get text."""
@@ -2678,6 +2678,24 @@ class CSSMatch(_DocumentNav):
             names.add(tag.name if self.is_xml else self.lower(tag.name))
         return names
 
+    def needs_attributes(self) -> bool:
+        """
+        Check if every selector directly needs an ID, a class or an attribute.
+
+        If so, an element without attributes can't match. Nested selectors, such as those in `:is()`, are not checked.
+        An inverse attribute, such as `[attr!=value]`, also matches an element that doesn't have the attribute.
+        """
+
+        for selector in self.selectors:
+            if selector is ct.Null or selector.ids or selector.classes:
+                continue
+            for attribute in selector.attributes:
+                if not attribute.inverse:
+                    break
+            else:
+                return False
+        return True
+
     def select(self, limit: int = 0) -> Iterator[bs4.Tag]:
         """Match all tags under the targeted tag."""
 
@@ -2690,6 +2708,8 @@ class CSSMatch(_DocumentNav):
         names = self.get_tag_names()
         lengths = set() if names is None or self.is_xml else {len(name) for name in names}
         lower = self.lower
+        # When any name can match, elements without attributes can still be skipped if every selector needs one.
+        needs_attributes = names is None and self.needs_attributes()
 
         # Selecting from a `template` is how its contents are reached, but only for that `template`.
         for child in self.get_tag_descendants(self.tag, template_contents=True):
@@ -2698,6 +2718,8 @@ class CSSMatch(_DocumentNav):
                 (name := child.name) not in names and
                 (len(name) not in lengths or lower(name) not in names)
             ):
+                continue
+            if needs_attributes and not child.attrs:
                 continue
             if self.match(child):
                 yield child
