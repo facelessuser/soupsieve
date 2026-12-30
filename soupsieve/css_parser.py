@@ -1395,7 +1395,7 @@ class CSSParser:
         if not combinator:
             combinator = WS_COMBINATOR
         if not has_selector:
-            if not is_forgive or combinator != COMMA_COMBINATOR:
+            if not is_forgive or combinator != COMMA_COMBINATOR or relations:
                 raise SelectorSyntaxError(
                     f"The combinator '{combinator}' at position {index}, must have a selector before it",
                     self.pattern,
@@ -1617,7 +1617,7 @@ class CSSParser:
                 selectors.append(sel)
 
         # Forgive empty slots in pseudo-classes that have lists (and are forgiving)
-        elif ctx.is_forgive and (not selectors or not relations):
+        elif ctx.is_forgive and not relations:
             # Handle normal pseudo-classes with empty slots like `:is()` etc.
             self.increment_count()
             sel.no_match = True
