@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **FIX**: `:is()` and `:where()` now raise a `SelectorSyntaxError` for a selector that ends with a combinator, such as
+    `:is(div >)` and `:is(div >, p)`, just as `:is(p, div >)` already did. Only empty selectors are forgiven.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not
