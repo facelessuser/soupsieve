@@ -195,6 +195,7 @@ class _DocumentNav:
 
     # Lowers a name from the tree, such as a tag or attribute name. Provided by `CSSMatch`.
     lower: Callable[[str], str]
+    names_insensitive: Callable[[bs4.Tag], bool]
 
     @classmethod
     def assert_valid_input(cls, tag: Any) -> None:
@@ -490,7 +491,7 @@ class _DocumentNav:
         """Get attribute by name."""
 
         value = default
-        if el._is_xml:
+        if not self.names_insensitive(el):
             if name in el.attrs:
                 v = el.attrs[name]
                 value = '' if v is None else v
@@ -2189,16 +2190,18 @@ class CSSMatch(_DocumentNav):
             # elements in XHTML, and takes precedence over a `lang` attribute in no namespace, which only HTML and
             # SVG elements use.
             uses_lang = self.get_tag_ns(parent) in (NS_XHTML, NS_SVG)
+            # As in `match_attribute_name()`, names are only case insensitive on HTML elements in HTML documents.
+            insensitive = self.names_insensitive(cast('bs4.Tag', parent))
             lang = None
             for k, v in self.iter_attributes(parent):
                 attr_ns, attr = self.split_namespace(parent, k)
                 if (
                     has_ns and attr_ns == NS_XML and
-                    (self.lower(attr) if not self.is_xml and attr is not None else attr) == 'lang'
+                    (self.lower(attr) if insensitive and attr is not None else attr) == 'lang'
                 ):
                     found_lang = v
                     break
-                if uses_lang and attr_ns is None and (self.lower(k) if not self.is_xml else k) == 'lang':
+                if uses_lang and attr_ns is None and (self.lower(k) if insensitive else k) == 'lang':
                     lang = v
             if found_lang is None:
                 found_lang = lang
@@ -2232,13 +2235,15 @@ class CSSMatch(_DocumentNav):
                     if isinstance(child2, bs4.Tag) and self.get_tag(child2) == 'meta' and self.is_html_tag(child2):
                         c_lang = False
                         content = None
+                        insensitive = self.names_insensitive(child2)
                         for k, v in self.iter_attributes(child2):
+                            name = self.lower(k) if insensitive else k
                             if (
-                                self.lower(k) == 'http-equiv' and
+                                name == 'http-equiv' and
                                 util.ascii_lower(cast(str, v), KEYWORD_LIMIT) == 'content-language'
                             ):
                                 c_lang = True
-                            if self.lower(k) == 'content':
+                            if name == 'content':
                                 content = v
                             if c_lang and content:
                                 found_lang = self.parse_pragma_lang(cast(str, content))

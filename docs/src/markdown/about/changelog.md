@@ -7,6 +7,12 @@ icon: lucide/scroll-text
 
 -   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
     column instead of line 1, column 1.
+-   **FIX**: ID and class selectors now look for the exact attribute names `id` and `class` on SVG and MathML
+    elements in HTML documents, just like attribute selectors.
+-   **FIX**: `:lang()` now looks for the exact attribute name `lang` on SVG elements in HTML documents, and for the
+    exact names `http-equiv` and `content` on a `meta` element in XHTML documents parsed as XML, as browsers do.
+-   **FIX**: `:is()` and `:where()` now raise a `SelectorSyntaxError` for a selector that ends with a combinator, such as
+    `:is(div >)` and `:is(div >, p)`, just as `:is(p, div >)` already did. Only empty selectors are forgiven.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not

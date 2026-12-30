@@ -120,6 +120,13 @@ class TestIs(util.TestCase):
         self.assert_raises(':is(> div)', SelectorSyntaxError)
         self.assert_raises(':is(div, > div)', SelectorSyntaxError)
 
+    def test_invalid_pseudo_trailing_combinator(self):
+        """Test that a combinator must be followed by a selector, even if empty slots are forgiven."""
+
+        for selector in (':is(div >)', ':is(div >, p)', ':is(p, div >)', ':is(p, div >, p)', ':where(div +)'):
+            with self.subTest(selector=selector):
+                self.assert_raises(selector, SelectorSyntaxError)
+
     def test_invalid_pseudo_orphan_close(self):
         """Test invalid, orphaned pseudo close."""
 

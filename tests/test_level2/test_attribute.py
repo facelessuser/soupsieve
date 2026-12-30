@@ -357,6 +357,21 @@ class TestAttribute(util.TestCase):
         self.assert_selector(markup, '[VIEWBOX]', ['1'], flags=util.PYHTML)
         self.assert_selector(markup, '[ID]', ['0', '1', '2', '3', '4'], flags=util.PYHTML)
 
+    @util.requires_html5lib
+    def test_foreign_attribute_names(self):
+        """Every selector that reads an attribute uses the same name case rules as attribute selectors."""
+
+        soup = self.soup('<div></div><svg><g/></svg>', 'html5lib')
+        # The HTML parser converts these names to lowercase, so set them after parsing.
+        for tag in (soup.div, soup.g):
+            tag['ID'] = 'item'
+            tag['CLASS'] = 'icon'
+            tag['LANG'] = 'de'
+
+        for selector in ('#item', '.icon', ':lang(de)', '[id=item]', '[class~=icon]', '[lang=de]'):
+            with self.subTest(selector=selector):
+                self.assertEqual(soup.select(selector), [soup.div])
+
     def test_attribute_html_case_insensitive_values_are_ascii_only(self):
         """Default HTML attribute folding does not equate non-ASCII letters to ASCII ones."""
 
