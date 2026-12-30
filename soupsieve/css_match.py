@@ -195,6 +195,7 @@ class _DocumentNav:
 
     # Lowers a name from the tree, such as a tag or attribute name. Provided by `CSSMatch`.
     lower: Callable[[str], str]
+    names_insensitive: Callable[[bs4.Tag], bool]
 
     @classmethod
     def assert_valid_input(cls, tag: Any) -> None:
@@ -490,7 +491,7 @@ class _DocumentNav:
         """Get attribute by name."""
 
         value = default
-        if el._is_xml:
+        if not self.names_insensitive(el):
             if name in el.attrs:
                 v = el.attrs[name]
                 value = '' if v is None else v
