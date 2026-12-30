@@ -32,7 +32,7 @@ from . import css_match as cm
 from . import css_types as ct
 from .util import DEBUG, NOCACHE, NOSTRICT, SelectorSyntaxError  # noqa: F401
 import bs4
-from typing import Any, Mapping, Iterator, Iterable, cast
+from typing import Mapping, Iterator, Iterable, cast
 
 __all__ = (
     'DEBUG', 'NOCACHE', 'NOSTRICT', 'SelectorSyntaxError', 'CustomSelectors', 'SoupSieve',
@@ -50,8 +50,7 @@ def compile(  # noqa: A001
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> cm.SoupSieve:
     """Compile CSS pattern."""
 
@@ -105,8 +104,7 @@ def closest(
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> bs4.Tag | None:
     """Match closest ancestor."""
 
@@ -116,8 +114,7 @@ def closest(
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).closest(tag)
 
 
@@ -129,8 +126,7 @@ def match(
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> bool:
     """Match node."""
 
@@ -140,8 +136,7 @@ def match(
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).match(tag)
 
 
@@ -153,8 +148,7 @@ def filter(  # noqa: A001
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> list[bs4.Tag]:
     """Filter list of nodes."""
 
@@ -164,8 +158,7 @@ def filter(  # noqa: A001
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).filter(iterable)
 
 
@@ -177,8 +170,7 @@ def select_one(
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> bs4.Tag | None:
     """Select a single tag."""
 
@@ -188,8 +180,7 @@ def select_one(
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).select_one(tag)
 
 
@@ -202,8 +193,7 @@ def select(
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> list[bs4.Tag]:
     """Select the specified tags."""
 
@@ -213,8 +203,7 @@ def select(
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).select(tag, limit)
 
 
@@ -227,8 +216,7 @@ def iselect(
     *,
     custom: Mapping[str, str | ct.SelectorList] | None = None,
     ignore: Iterable[str] | None = None,
-    max_selectors: int | None = None,
-    **kwargs: Any
+    max_selectors: int | None = None
 ) -> Iterator[bs4.Tag]:
     """Iterate the specified tags."""
 
@@ -238,8 +226,7 @@ def iselect(
         flags,
         custom=custom,
         ignore=ignore,
-        max_selectors=max_selectors,
-        **kwargs
+        max_selectors=max_selectors
     ).iselect(tag, limit)
 
 
