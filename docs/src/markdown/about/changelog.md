@@ -48,6 +48,9 @@ icon: lucide/scroll-text
     `:nth-child(2\6e+1)`, and as the `i` or `s` flag of an attribute selector, such as `[attr=value \69]`.
 -   **FIX**: Comments are now accepted between any two parts of a compound selector, as CSS allows, such as in
     `ns/**/|name`, `[ns|/**/attr]`, `./**/class`, and `:/**/not(a)`.
+-   **FIX**: Speed up matching classes. When a pattern can match any tag name, but every selector in it needs an ID, a
+    class, or an attribute, such as `.a`, `#b`, or `[href]`, `select()`, `select_one()`, and `iselect()` now skip
+    elements without attributes before matching them.
 
 ## 4.1.6
 
