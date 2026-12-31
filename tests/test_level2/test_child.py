@@ -59,8 +59,8 @@ class TestChild(util.TestCase):
         import soupsieve as sv
 
         for selector, message in (
-            ('> p', "The combinator '>' at position 0, must have a selector before it"),
-            (', div', "The combinator ',' at position 0, must have a selector before it"),
+            ('> p', "Expected a selector before the combinator '>' at position 0"),
+            (', div', "Expected a selector before the combinator ',' at position 0"),
             ('div >', 'Expected a selector at position 5'),
             ('div,', 'Expected a selector at position 4'),
         ):

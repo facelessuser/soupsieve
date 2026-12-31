@@ -433,10 +433,11 @@ soup.select('span:first-of-type')
 Selects an element if any of the relative selectors passed as parameters (which are relative to the `:scope` of the
 given element), match at least one element.
 
-The CSS level 4 specifications, restricts the `#!css :has()` selector to only [compound](./index.md#compound-selector)
-selectors. Additionally, the nesting of `#!css :has()` within another `#!css :has()` is also prohibited. It is possible
-that in the future `#!css :has()` could be extended to support [complex](./index.md#complex-selector) selectors and
-nesting of `#!css :has()`, but these restriction are placed upon the selector for performance reasons.
+The CSS level 4 specification allows [complex](./index.md#complex-selector) selectors in `#!css :has()`, such as
+`#!css :has(a > b)`, but prohibits nesting `#!css :has()` within another `#!css :has()`. By default, Soup Sieve also
+restricts `#!css :has()` to relative [compound](./index.md#compound-selector) selectors, such as `#!css :has(> a.b)`.
+This restriction is Soup Sieve's own, and is in place for performance reasons. The
+[`NOSTRICT`](../api.md#soupseivenostrict) flag lifts both restrictions.
 
 > [!new] Change in 3.0
 > Prior Soup Sieve 3.0, `#!css :has()` allowed both [complex](./index.md#complex-selector) selectors and the nesting of

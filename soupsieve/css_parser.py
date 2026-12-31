@@ -146,6 +146,9 @@ PSEUDO_SPECIAL = PSEUDO_CONTAINS | {
 
 PSEUDO_SUPPORTED = PSEUDO_SIMPLE | PSEUDO_SIMPLE_NO_MATCH | PSEUDO_COMPLEX | PSEUDO_COMPLEX_NO_MATCH | PSEUDO_SPECIAL
 
+# Pseudo-elements that CSS also allows to be written with a single colon
+PSEUDO_ELEMENTS_SINGLE_COLON = {':after', ':before', ':first-letter', ':first-line'}
+
 
 def _escapable(*chars: str) -> str:
     """
@@ -277,6 +280,14 @@ RE_NTH = re.compile(
 RE_VALUES = re.compile(fr'(?:(?P<value>{VALUE})|(?P<split>{WSC}*+,{WSC}*+))', re.X)
 # Pattern to match as much of a list of values as is valid, used to find where an invalid list goes wrong.
 RE_VALID_VALUES = re.compile(fr'(?:{VALUE}{WSC}*+,{WSC}*+)*+(?:{VALUE}{WSC}*+)?+', re.X)
+# The rest of a pseudo-class's arguments, to tell an unclosed pseudo-class from one with an invalid argument.
+# Strings, comments, and escapes can contain a `)`, and unterminated strings and comments run to the end.
+RE_ARGUMENTS = re.compile(
+    r'''(?:"(?:\\.|[^\\"])*+"?|'(?:\\.|[^\\'])*+'?|/\*(?:[^*]|\*(?!/))*+(?:\*/)?|\\.?|[^)"'\\/]|/(?!\*))*+''',
+    re.S
+)
+# The start of a namespace prefix
+RE_NAMESPACE = re.compile(fr'(?:(?:{IDENTIFIER}|\*){COMMENTS}*+)?+\|', re.X)
 # Whitespace checks
 RE_WS = re.compile(WS)
 RE_CUSTOM = re.compile(fr'^:{CUSTOM_NAME}\Z', re.X)
@@ -1170,8 +1181,20 @@ class CSSParser:
                 )
             raise SelectorSyntaxError(msg, self.pattern, index)
         elif pseudo in PSEUDO_SUPPORTED:
+            index = m.start(0)
+            if not complex_pseudo:
+                msg = f"Pseudo-class '{pseudo}' at position {index} requires arguments"
+            elif pseudo in PSEUDO_SIMPLE | PSEUDO_SIMPLE_NO_MATCH:
+                msg = f"Pseudo-class '{pseudo}' at position {index} does not take arguments"
+            elif cast(Match[str], RE_ARGUMENTS.match(self.pattern, m.end(0))).end(0) == len(self.pattern):
+                index = len(self.pattern)
+                msg = f"Unclosed pseudo-class '{pseudo}' at position {index}"
+            else:
+                msg = f"Invalid argument for pseudo-class '{pseudo}' at position {index}"
+            raise SelectorSyntaxError(msg, self.pattern, index)
+        elif not complex_pseudo and pseudo in PSEUDO_ELEMENTS_SINGLE_COLON:
             raise SelectorSyntaxError(
-                f"Invalid syntax for pseudo class '{pseudo}'",
+                f"Pseudo-elements are not supported, found '{pseudo}' at position {m.start(0)}",
                 self.pattern,
                 m.start(0)
             )
@@ -1338,7 +1361,7 @@ class CSSParser:
         if combinator == COMMA_COMBINATOR:
             if not has_selector:
                 raise SelectorSyntaxError(
-                    f"The combinator '{combinator}' at position {index}, must have a selector before it",
+                    f"Expected a selector before the combinator '{combinator}' at position {index}",
                     self.pattern,
                     index
                 )
@@ -1356,7 +1379,7 @@ class CSSParser:
                 selectors[-1].relations.append(sel)
             elif has_selector:
                 raise SelectorSyntaxError(
-                    f'Using strict rules as proposed by CSS, the complex selectors at postition {index} is not allowed',
+                    f"Complex selectors inside ':has()' require the NOSTRICT flag (position {index})",
                     self.pattern,
                     index
                 )
@@ -1367,7 +1390,7 @@ class CSSParser:
                 # multiple non-whitespace combinators. So if the current combinator is not a whitespace,
                 # then we've hit the multiple combinator case, so we should fail.
                 raise SelectorSyntaxError(
-                    f'The multiple combinators at position {index}',
+                    f'Multiple combinators in a row at position {index}',
                     self.pattern,
                     index
                 )
@@ -1398,7 +1421,7 @@ class CSSParser:
         if not has_selector:
             if not is_forgive or combinator != COMMA_COMBINATOR or relations:
                 raise SelectorSyntaxError(
-                    f"The combinator '{combinator}' at position {index}, must have a selector before it",
+                    f"Expected a selector before the combinator '{combinator}' at position {index}",
                     self.pattern,
                     index
                 )
@@ -1509,7 +1532,7 @@ class CSSParser:
                 mi = RE_PSEUDO_IGNORE.match(m.group(0))
                 if mi is not None and get_pseudo_name(mi) in self.ignore:
                     raise SelectorSyntaxError(
-                        f"The selector ':{mi.group('name')}' at position {m.start(0)}, has been disallowed",
+                        f"The selector ':{mi.group('name')}' at position {m.start(0)} has been disallowed",
                         self.pattern,
                         m.start(0)
                     )
@@ -1680,7 +1703,11 @@ class CSSParser:
                 # If the character represents the start of one of the known selector types,
                 # throw an exception mentioning that the known selector type is in error;
                 # otherwise, report the invalid character.
-                if c == '[':
+                if c == '/' and pattern.startswith('/*', index):
+                    msg = f"Unclosed comment at position {index}"
+                elif RE_NAMESPACE.match(pattern, index):
+                    msg = f"Malformed type selector at position {index}"
+                elif c == '[':
                     msg = f"Malformed attribute selector at position {index}"
                 elif c == '.':
                     msg = f"Malformed class selector at position {index}"
@@ -1689,7 +1716,7 @@ class CSSParser:
                 elif c == ':':
                     msg = f"Malformed pseudo-class selector at position {index}"
                 else:
-                    msg = f"Invalid character {c!r} position {index}"
+                    msg = f"Invalid character {c!r} at position {index}"
                 raise SelectorSyntaxError(msg, self.pattern, index)
         if self.debug:  # pragma: no cover
             print('## END PARSING')
