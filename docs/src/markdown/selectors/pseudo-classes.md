@@ -433,17 +433,14 @@ soup.select('span:first-of-type')
 Selects an element if any of the relative selectors passed as parameters (which are relative to the `:scope` of the
 given element), match at least one element.
 
-`#!css :has()` accepts [complex](./index.md#complex-selector) relative selectors, such as `#!css :has(a > b)`. Soup Sieve
-used to restrict it to [compound](./index.md#compound-selector) selectors by default, as we had incorrectly supposed that
-browsers did the same. The nesting of `#!css :has()` within another `#!css :has()` is prohibited.
-
 As in browsers, a `#!css :has()` nested at any depth inside another is invalid. In `#!css :is()` and `#!css :where()`,
 only the selector that contains it is dropped, so `#!css :has(:is(:has(a), b))` is the same as `#!css :has(b)`.
 Otherwise, a syntax error is raised. A custom selector that uses `#!css :has()` can't be used inside `#!css :has()`
 either.
 
 > [!new] Change in 4.1.7
-> [Complex](./index.md#complex-selector) selectors are allowed by default.
+> [Complex](./index.md#complex-selector) selectors are allowed by default to correct a previously incorrect assumption
+> that browsers were also limited to [compound](./index.md#compound-selector) selectors.
 
 > [!new] Change in 3.0
 > Prior Soup Sieve 3.0, `#!css :has()` allowed the nesting of `#!css :has()`. To relax the rules as they were previously
