@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
+    column instead of line 1, column 1.
 -   **FIX**: ID and class selectors now look for the exact attribute names `id` and `class` on SVG and MathML
     elements in HTML documents, just like attribute selectors.
 -   **FIX**: `:lang()` now looks for the exact attribute name `lang` on SVG elements in HTML documents, and for the

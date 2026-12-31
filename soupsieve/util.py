@@ -111,7 +111,8 @@ def get_pattern_context(pattern: str, index: int) -> tuple[str, int, int]:
             indent = ''
             offset = -1
             col = index - last + 1
-        elif last <= index < m.end(0):
+        elif last <= index < m.end(0) or index == m.start(0) == m.end(0):
+            # The last line has no newline, so the end of the pattern belongs to it
             indent = '--> '
             offset = (-1 if index > m.start(0) else 0) + 3
             col = index - last + 1
