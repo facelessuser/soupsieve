@@ -438,6 +438,11 @@ selectors. Additionally, the nesting of `#!css :has()` within another `#!css :ha
 that in the future `#!css :has()` could be extended to support [complex](./index.md#complex-selector) selectors and
 nesting of `#!css :has()`, but these restriction are placed upon the selector for performance reasons.
 
+As in browsers, a `#!css :has()` nested at any depth inside another is invalid. In `#!css :is()` and `#!css :where()`,
+only the selector that contains it is dropped, so `#!css :has(:is(:has(a), b))` is the same as `#!css :has(b)`.
+Otherwise, a syntax error is raised. A custom selector that uses `#!css :has()` can't be used inside `#!css :has()`
+either.
+
 > [!new] Change in 3.0
 > Prior Soup Sieve 3.0, `#!css :has()` allowed both [complex](./index.md#complex-selector) selectors and the nesting of
 > `#!css :has()`. While certainly powerful, it was not the best default for performance. To relax the rules as they were

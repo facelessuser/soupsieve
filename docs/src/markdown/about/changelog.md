@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
+    selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
+    selector is invalid. `NOSTRICT` still allows nesting.
 -   **ENHANCE**: A selector that starts or ends with a combinator, such as `> p` or `div >`, now reports the missing
     selector instead of an invalid character.
 -   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and

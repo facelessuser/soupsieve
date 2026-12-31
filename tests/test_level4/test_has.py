@@ -1,5 +1,6 @@
 """Test has selectors."""
 from .. import util
+import soupsieve as sv
 from soupsieve import SelectorSyntaxError, NOSTRICT
 
 
@@ -355,3 +356,75 @@ class TestHas(util.TestCase):
             ['1', '2', '3'],
             flags=util.HTML
         )
+
+    def test_nested_has_invalid(self):
+        """Test that `:has()` nested at any depth is invalid where nothing forgives it."""
+
+        for selector in (
+            ':has(:has(a))',
+            ':has(:not(:has(a)))',
+            ':has(:not(:not(:has(a))))',
+            ':has(:nth-child(1 of :has(a)))',
+            ':has(:nth-child(1 of :not(:has(a))))',
+            ':has(a, :has(b))',
+            ':has(:has(a), b)',
+            ':not(:has(:not(:has(a))))',
+            ':has(:is(:has(a)):has(b))',
+            ':has(:is(:has(:has(a))):has(b))',
+            ':has(:is(:has(a)) > :has(b))'
+        ):
+            with self.subTest(selector=selector):
+                with self.assertRaises(SelectorSyntaxError):
+                    sv.compile(selector)
+
+    def test_nested_has_forgiven(self):
+        """Test that `:is()` and `:where()` only drop the selector with a nested `:has()`."""
+
+        markup = '<div id="1"><p id="2"><a id="3"></a></p><span id="4"></span></div><div id="5"></div>'
+
+        for selector, expected in (
+            ('div:has(:is(:has(a)))', []),
+            ('div:has(:where(:has(a)))', []),
+            ('div:has(:is(:has(a), span))', ['1']),
+            ('div:has(:is(span, :has(a)))', ['1']),
+            ('div:has(:is(p:has(a), span))', ['1']),
+            ('div:has(:not(:is(:has(a))))', ['1']),
+            ('div:has(:is(:not(:has(a)), span))', ['1']),
+            ('div:has(:is(:not(:has(a))))', []),
+            ('div:has(:is(:nth-child(1 of :has(a))))', []),
+            ('div:has(:is(:is(:has(a), span)))', ['1']),
+            ('div:is(:has(:has(a)), [id="5"])', ['5']),
+            ('div:has(a):is(:has(span))', ['1'])
+        ):
+            with self.subTest(selector=selector):
+                self.assertEqual([el['id'] for el in sv.select(selector, self.soup(markup, 'html.parser'))], expected)
+
+    def test_nested_has_custom(self):
+        """Test a custom selector that uses `:has()` inside `:has()`."""
+
+        custom = {':--parent': ':has(a)', ':--wrapped': ':is(p:--parent, span)', ':--plain': 'a'}
+        soup = self.soup('<div id="1"><p><a></a></p><span></span></div>', 'html.parser')
+
+        for selector in ('div:has(:--parent)', 'div:has(:--wrapped)', 'div:has(:not(:--parent))'):
+            with self.subTest(selector=selector):
+                with self.assertRaises(SelectorSyntaxError):
+                    sv.compile(selector, custom=custom)
+
+        for selector, expected in (
+            ('div:has(:--plain)', ['1']),
+            ('div:has(:is(:--parent))', []),
+            ('div:has(:is(:--parent, span))', ['1']),
+            ('div:--parent', ['1'])
+        ):
+            with self.subTest(selector=selector):
+                self.assertEqual([el['id'] for el in sv.select(selector, soup, custom=custom)], expected)
+            with self.subTest(selector=selector, flags='NOSTRICT'):
+                sv.compile(selector, custom=custom, flags=NOSTRICT)
+
+    def test_nested_has_nostrict(self):
+        """Test that `NOSTRICT` still allows nesting."""
+
+        soup = self.soup('<div id="1"><p><a></a></p></div>', 'html.parser')
+        for selector in ('div:has(:has(a))', 'div:has(:is(:has(a)))'):
+            with self.subTest(selector=selector):
+                self.assertEqual([el['id'] for el in sv.select(selector, soup, flags=NOSTRICT)], ['1'])

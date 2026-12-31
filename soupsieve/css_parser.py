@@ -383,6 +383,26 @@ def css_unescape(content: str) -> str:
     )
 
 
+def contains_has(selectors: ct.SelectorList) -> bool:
+    """Check if a compiled selector list uses `:has()` anywhere."""
+
+    stack = [selectors]
+    while stack:
+        for sel in stack.pop().selectors:
+            if isinstance(sel, ct.SelectorNull):
+                continue
+            # Only the relative selectors of `:has()` have a relationship type that starts with a colon.
+            if sel.rel_type is not None and sel.rel_type.startswith(':'):
+                return True
+            if sel.selectors:
+                stack.extend(sel.selectors)
+            if sel.nth:
+                stack.extend(nth.selectors for nth in sel.nth)
+            if sel.relation.selectors:
+                stack.append(sel.relation)
+    return False
+
+
 def normalize_name(name: str) -> str:
     r"""
     Normalize a name the way the parser compares it.
@@ -643,6 +663,12 @@ class _SelectorContext:
         self.count = count
         # Receives the frozen selector list when an open pseudo-class is closed.
         self.on_close = on_close
+        # Set if this list is the arguments of `:has()`, or is anywhere inside them.
+        self.in_has = bool(flags & FLG_RELATIVE)
+        # `:has()` cannot be nested. These are the message and position of the error when it is: for the complex
+        # selector being parsed, and for the list as a whole when it cannot drop that selector.
+        self.invalid: tuple[str, int] | None = None
+        self.list_invalid: tuple[str, int] | None = None
 
         # Setup various flags
         self.is_open = bool(flags & FLG_OPEN)
@@ -964,6 +990,8 @@ class CSSParser:
         self.debug = self.flags & util.DEBUG
         self.nostrict = self.flags & util.NOSTRICT
         self.custom = custom
+        # Whether a custom selector uses `:has()`, so each is only searched once.
+        self.custom_has: dict[str, bool] = {}
         # Names are compared as the parser recognizes pseudo-classes: with CSS escapes resolved and ASCII letters in
         # lowercase. Otherwise, writing a name with an escape, such as `:h\61 s()`, would get past it.
         self.ignore = frozenset() if ignore is None else normalize_pseudo_names(ignore)
@@ -1094,12 +1122,25 @@ class CSSParser:
         has_selector = True
         return has_selector
 
+    def check_custom_has(self, ctx: _SelectorContext, m: Match[str]) -> None:
+        """Check whether the custom selector just parsed inside `:has()` uses `:has()` itself."""
+
+        pseudo = get_pseudo_name(m)
+        nested = self.custom_has.get(pseudo)
+        if nested is None:
+            nested = self.custom_has[pseudo] = contains_has(ctx.sel.selectors[-1])
+        if nested:
+            ctx.invalid = (
+                f"Custom selector '{pseudo}', which uses :has(), was found to be nested under :has() "
+                f"at position {m.start(0)}",
+                m.start(0)
+            )
+
     def parse_pseudo_class(
         self,
         sel: _Selector,
         m: Match[str],
-        has_selector: bool,
-        is_relative: bool
+        has_selector: bool
     ) -> tuple[bool, _SelectorContext | None]:
         """
         Parse pseudo class.
@@ -1113,7 +1154,7 @@ class CSSParser:
         if m.group('open'):
             complex_pseudo = True
         if complex_pseudo and pseudo in PSEUDO_COMPLEX:
-            context = self.parse_pseudo_open(pseudo, m.end(0), sel.selectors.append, is_relative)
+            context = self.parse_pseudo_open(pseudo, m.end(0), sel.selectors.append)
             has_selector = True
         elif not complex_pseudo and pseudo in PSEUDO_SIMPLE:
             if pseudo == ':root':
@@ -1283,8 +1324,7 @@ class CSSParser:
         self,
         name: str,
         index: int,
-        on_close: Callable[[ct.SelectorList], None] | None = None,
-        is_relative: bool = False
+        on_close: Callable[[ct.SelectorList], None] | None = None
     ) -> _SelectorContext:
         """Create a new context for nested pseudo-class selectors."""
 
@@ -1296,12 +1336,6 @@ class CSSParser:
         if name == ':not':
             flags |= FLG_NOT
         elif name == ':has':
-            if is_relative and not self.nostrict:
-                raise SelectorSyntaxError(
-                    f":has() was found to be nested under :has() at position {index}",
-                    self.pattern,
-                    index
-                )
             flags |= FLG_RELATIVE
         elif name in (':where', ':is'):
             flags |= FLG_FORGIVE
@@ -1520,8 +1554,11 @@ class CSSParser:
                 ctx.has_selector = True
             elif key == 'pseudo_class_custom':
                 ctx.has_selector = self.parse_pseudo_class_custom(ctx.sel, m, ctx.has_selector)
+                # A custom selector is already compiled, so no part of it can be dropped on its own.
+                if ctx.in_has and not self.nostrict:
+                    self.check_custom_has(ctx, m)
             elif key == 'pseudo_class':
-                ctx.has_selector, child = self.parse_pseudo_class(ctx.sel, m, ctx.has_selector, ctx.is_relative)
+                ctx.has_selector, child = self.parse_pseudo_class(ctx.sel, m, ctx.has_selector)
             elif key == 'pseudo_element':
                 raise NotImplementedError(f"Pseudo-element found at position {m.start(0)}")
             elif key == 'pseudo_contains':
@@ -1552,9 +1589,14 @@ class CSSParser:
                 selectors = self.finalize_selectors(ctx)
                 if ctx.on_close is not None:
                     ctx.on_close(selectors)
+                invalid = ctx.list_invalid
                 ctx = stack.pop()
+                if invalid is not None:
+                    ctx.invalid = invalid
                 continue
             elif key == 'combine':
+                if m.group('relation') == COMMA_COMBINATOR:
+                    self.settle_nested_has(ctx)
                 if ctx.is_relative:
                     ctx.has_selector, ctx.sel, ctx.rel_type = self.parse_has_combinator(
                         ctx.sel, m, ctx.has_selector, ctx.selectors, ctx.rel_type, ctx.index
@@ -1581,6 +1623,13 @@ class CSSParser:
 
             # A pseudo-class opened a nested selector list, parse it before resuming this one.
             if child is not None:
+                if ctx.in_has:
+                    if child.is_relative and not self.nostrict:
+                        child.list_invalid = (
+                            f":has() was found to be nested under :has() at position {child.index}",
+                            child.index
+                        )
+                    child.in_has = True
                 stack.append(ctx)
                 ctx = child
 
@@ -1592,11 +1641,39 @@ class CSSParser:
                 ctx.index
             )
 
-        return self.finalize_selectors(ctx)
+        selectors = self.finalize_selectors(ctx)
+
+        # No forgiving list was able to drop a nested `:has()`.
+        if ctx.list_invalid is not None:
+            msg, position = ctx.list_invalid
+            raise SelectorSyntaxError(msg, self.pattern, position)
+
+        return selectors
+
+    def settle_nested_has(self, ctx: _SelectorContext) -> None:
+        """
+        Handle a nested `:has()` once the complex selector that holds it is complete.
+
+        As browsers do, `:is()` and `:where()` drop that selector, so it matches nothing. Any other list is invalid as a
+        whole, which the list that holds it then has to handle the same way.
+        """
+
+        # Without a selector, such as after a trailing combinator, there is a syntax error to report instead.
+        if ctx.invalid is None or not ctx.has_selector:
+            return
+
+        if ctx.is_forgive:
+            ctx.sel = _Selector()
+            ctx.sel.no_match = True
+            del ctx.relations[:]
+        else:
+            ctx.list_invalid = ctx.invalid
+        ctx.invalid = None
 
     def finalize_selectors(self, ctx: _SelectorContext) -> ct.SelectorList:
         """Complete the selector list of a context and freeze it."""
 
+        self.settle_nested_has(ctx)
         sel = ctx.sel
         selectors = ctx.selectors
         relations = ctx.relations
