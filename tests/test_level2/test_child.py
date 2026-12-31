@@ -53,6 +53,22 @@ class TestChild(util.TestCase):
         self.assert_raises('div >', SelectorSyntaxError)
         self.assert_raises('div >, div', SelectorSyntaxError)
 
+    def test_invalid_leading_trailing_combinator_message(self):
+        """Test that a leading or trailing combinator is reported as a combinator, not an invalid character."""
+
+        import soupsieve as sv
+
+        for selector, message in (
+            ('> p', "The combinator '>' at position 0, must have a selector before it"),
+            (', div', "The combinator ',' at position 0, must have a selector before it"),
+            ('div >', 'Expected a selector at position 5'),
+            ('div,', 'Expected a selector at position 4'),
+        ):
+            with self.subTest(selector=selector):
+                with self.assertRaises(SelectorSyntaxError) as cm:
+                    sv.compile(selector)
+                self.assertIn(message, str(cm.exception))
+
     def test_invalid_combinator(self):
         """Test that we do not allow selectors in selector lists to start with combinators."""
 
