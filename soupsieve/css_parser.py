@@ -495,8 +495,9 @@ class SelectorPatternCombinator(SelectorPattern):
         """
         Match the selector.
 
-        If we match at the start or end of the string and have a non-whitespace combinator, the match is bogus.
-        If we are at the start or end and the combinator is white space, then it can be consumed with no further
+        A non-whitespace combinator is always processed, even at the start or end of the string, so that a
+        leading or trailing combinator is reported as such instead of as an invalid character. If we are at
+        the start or end and the combinator is white space, then it can be consumed with no further
         processing. Comments are not whitespace, so a run of only comments is consumed as well.
         """
 
@@ -505,8 +506,8 @@ class SelectorPatternCombinator(SelectorPattern):
         if m is None or m.end(0) == index:
             return None
         relation = m.group('relation')
-        if m.start(0) == 0 or m.end(0) == len(selector):
-            return None if relation else (None, m)
+        if (m.start(0) == 0 or m.end(0) == len(selector)) and not relation:
+            return None, m
         return (self.name if relation or m.group('ws') else None), m
 
 
