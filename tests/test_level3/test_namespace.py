@@ -621,3 +621,38 @@ class TestNamespace(util.TestCase):
             svg = self.soup(markup, parser).svg.extract()
             self.assertEqual(sv.select('svg|a', svg, namespaces=namespaces), [])
             self.assertEqual([el['id'] for el in sv.select('html|a', svg, namespaces=namespaces)], ['2', '4'])
+
+    def test_added_elements(self):
+        """Test that elements added without a namespace, such as with `new_tag()`, are HTML in an HTML document."""
+
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            soup = self.soup('<ul><li id="1"></li></ul><svg id="2"><a id="3"></a></svg>', parser)
+            item = soup.new_tag('li', attrs={'id': '4'})
+            item.append(soup.new_tag('a', attrs={'id': '5', 'href': 'target'}))
+            item.append(soup.new_tag('input', attrs={'id': '6', 'type': 'CheckBox', 'checked': '', 'dir': 'rtl'}))
+            soup.ul.append(item)
+
+            for selector, expected in (
+                ('li:last-of-type', ['4']),
+                ('li:nth-of-type(2)', ['4']),
+                ('LI > A', ['5']),
+                (':link', ['5']),
+                ('input[type=checkbox]', ['6']),
+                (':checked', ['6']),
+                (':dir(rtl)', ['6']),
+                ('html|input', ['6']),
+                ('|input', [])
+            ):
+                with self.subTest(parser=parser, selector=selector):
+                    elements = sv.select(selector, soup, namespaces={'html': 'http://www.w3.org/1999/xhtml'})
+                    self.assertEqual([el['id'] for el in elements], expected)
+
+    @util.requires_lxml
+    def test_added_elements_xml(self):
+        """Test that elements added without a namespace have none in an XML document."""
+
+        soup = self.soup('<html xmlns="http://www.w3.org/1999/xhtml"><body></body></html>', 'xml')
+        soup.body.append(soup.new_tag('a', attrs={'id': '1', 'href': 'target'}))
+
+        self.assertEqual(sv.select(':link', soup), [])
+        self.assertEqual([el['id'] for el in sv.select('|a', soup)], ['1'])

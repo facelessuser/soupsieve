@@ -908,6 +908,10 @@ class CSSMatch(_DocumentNav):
             ns = self.get_uri(el)
             if ns:
                 namespace = ns
+            elif not self.is_xml:
+                # HTML parsers that record namespaces give every element one, so this element was added to the tree
+                # later, such as with `new_tag()`, and is an HTML element like in a document without namespaces.
+                namespace = NS_XHTML
         else:
             namespace = NS_XHTML
         return namespace
@@ -1095,12 +1099,12 @@ class CSSMatch(_DocumentNav):
 
         They are only on HTML elements in HTML documents. This is `not self.is_xml and self.is_html_tag(el)`,
         written out as it runs for each element a type or attribute selector checks: a document without namespaces
-        only has HTML elements.
+        only has HTML elements, as is an element without a namespace.
         """
 
         if self.is_xml:
             return False
-        return not self.has_namespaces or el.namespace == NS_XHTML
+        return not self.has_namespaces or el.namespace == NS_XHTML or not el.namespace
 
     def match_attribute_wildcard(
         self,
