@@ -433,30 +433,36 @@ soup.select('span:first-of-type')
 Selects an element if any of the relative selectors passed as parameters (which are relative to the `:scope` of the
 given element), match at least one element.
 
-The CSS level 4 specifications, restricts the `#!css :has()` selector to only [compound](./index.md#compound-selector)
-selectors. Additionally, the nesting of `#!css :has()` within another `#!css :has()` is also prohibited. It is possible
-that in the future `#!css :has()` could be extended to support [complex](./index.md#complex-selector) selectors and
-nesting of `#!css :has()`, but these restriction are placed upon the selector for performance reasons.
+`#!css :has()` accepts [complex](./index.md#complex-selector) relative selectors, such as `#!css :has(a > b)`. Soup Sieve
+used to restrict it to [compound](./index.md#compound-selector) selectors by default, as we had incorrectly supposed that
+browsers did the same. The nesting of `#!css :has()` within another `#!css :has()` is prohibited.
 
 As in browsers, a `#!css :has()` nested at any depth inside another is invalid. In `#!css :is()` and `#!css :where()`,
 only the selector that contains it is dropped, so `#!css :has(:is(:has(a), b))` is the same as `#!css :has(b)`.
 Otherwise, a syntax error is raised. A custom selector that uses `#!css :has()` can't be used inside `#!css :has()`
 either.
 
+> [!new] Change in 4.1.7
+> [Complex](./index.md#complex-selector) selectors are allowed by default.
+
 > [!new] Change in 3.0
-> Prior Soup Sieve 3.0, `#!css :has()` allowed both [complex](./index.md#complex-selector) selectors and the nesting of
-> `#!css :has()`. While certainly powerful, it was not the best default for performance. To relax the rules as they were
-> previously to 3.0, you can pass in the `NOSTRICT` flag.
-> 
+> Prior Soup Sieve 3.0, `#!css :has()` allowed the nesting of `#!css :has()`. To relax the rules as they were previously
+> to 3.0, you can pass in the `NOSTRICT` flag.
+>
 > ```py
-> sv.select(':has(a ~ b)', flags=sv.NOSTRICT)
+> sv.select(':has(> a:has(b))', flags=sv.NOSTRICT)
 > ```
 
 > [!note] Performance Considerations
+> `#!css :has()` has been measured to take linear time in the size of the document, but it is still known to be a poor
+> performing selector, even if in linear time. It may have to search much of the document, which browsers also
+> [warn about](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has#performance_considerations).
+>
 > With the default rules, each `#!css :has()` in a selector takes time proportional to the size of the document, even
 > with a broad anchor such as `#!css *:has(.content)`. Within a single select, whether an element has a matching
 > descendant or sibling is found once and reused for the other elements that need it, so `#!css :has()` doesn't
-> search the same part of the tree again for every anchor.
+> search the same part of the tree again for every anchor. The time, and the memory for what is reused, also grow with
+> the number of compound selectors inside `#!css :has()`.
 >
 > How much of the tree is searched still matters. A relative selector that starts with `>` or `+` only checks the
 > anchor's children or next sibling, while one with no combinator or with `~` may search the whole subtree or all
@@ -470,11 +476,10 @@ either.
 > .ancestor:has(.foo)
 > ```
 >
-> These guarantees don't cover the [complex](./index.md#complex-selector) selectors and nested `#!css :has()` that
-> the `NOSTRICT` flag allows, or matching with the [`NOCACHE`](../api.md#soupseivenocache) flag, which searches the
-> subtree again for every element and is slow on large or deeply nested documents. If selectors come from untrusted
-> input and `NOSTRICT` is used, `#!css :has()` can be disabled using the [`ignore`](../api.md#ignore-pseudo-class)
-> option.
+> These guarantees don't cover the nested `#!css :has()` that the `NOSTRICT` flag allows, or matching with the
+> [`NOCACHE`](../api.md#soupseivenocache) flag, which searches the subtree again for every element and is slow on large
+> or deeply nested documents. If selectors come from untrusted input, `#!css :has()` can be disabled using the
+> [`ignore`](../api.md#ignore-pseudo-class) option.
 
 /// tab | Syntax
 ```css

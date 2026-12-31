@@ -1381,19 +1381,13 @@ class CSSParser:
             rel_type = ":" + WS_COMBINATOR
             selectors.append(_Selector())
         else:
-            if has_selector and self.nostrict:
+            if has_selector:
                 # End the current selector and associate the leading combinator with this selector.
                 if not sel.tag:
                     # Implied `*`, as this is not the subject of the selector
                     sel.tag = IMPLIED_TAG
                 sel.rel_type = rel_type
                 selectors[-1].relations.append(sel)
-            elif has_selector:
-                raise SelectorSyntaxError(
-                    f'Using strict rules as proposed by CSS, the complex selectors at postition {index} is not allowed',
-                    self.pattern,
-                    index
-                )
             elif rel_type[1:] != WS_COMBINATOR:
                 # It's impossible to have two whitespace combinators after each other as the patterns
                 # will gobble up trailing whitespace. It is also impossible to have a whitespace

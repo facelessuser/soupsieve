@@ -219,8 +219,8 @@ Some options give up these protections:
     parts of the document again for every element, which can take time that grows faster than the size of the
     document, such as on deeply nested documents.
 
--   The [`NOSTRICT`](./api.md#soupseivenostrict) flag allows complex selectors and nested `#!css :has()` within
-    `#!css :has()`, which are not covered by the protections above.
+-   The [`NOSTRICT`](./api.md#soupseivenostrict) flag allows nested `#!css :has()` within `#!css :has()`, which
+    is not covered by the protections above.
 
 This is not an exhaustive list of all possibilities in which CSS selectors can be a performance bottleneck, but is
 meant to accomplish a few things.

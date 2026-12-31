@@ -5,6 +5,10 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
+-   **ENHANCE**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
+    supposed that browsers also restricted it to compound selectors. While `:has()` has been measured to be linear in
+    time, it is still known to be a poor performing selector, even if in linear time. `:has()` can be ignored if
+    desired. `NOCACHE` removes linear time protections.
 -   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
     selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
     selector is invalid. `NOSTRICT` still allows nesting.

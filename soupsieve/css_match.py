@@ -728,7 +728,7 @@ class CSSMatch(_DocumentNav):
       size of the selector times the size of the document.
     - Time proportional to the length of an attribute value or a text, as with any string search.
     - Anything with `NOCACHE`, which turns off the caches that keep matching linear and is documented as
-      possibly slow, and the complex `:has()` forms that `NOSTRICT` allows, which are documented likewise.
+      possibly slow, and the nested `:has()` that `NOSTRICT` allows, which is documented likewise.
     - Matching the elements of a document one call at a time, such as calling `match()` for each element in
       a loop. Each call starts with empty caches, so the contract holds for each call, not for the loop, and
       the documentation says to use one `select()` or `filter()` instead. `filter()` with a list shares a

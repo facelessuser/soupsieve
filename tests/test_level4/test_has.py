@@ -276,10 +276,72 @@ class TestHas(util.TestCase):
                 self.assertEqual(len(sv.select(selector, soup)), matches, selector)
             self.assertLessEqual(patched.call_count, 6 * n, selector)
 
-    def test_strict_has(self):
-        """Test strict has behavior."""
+    def test_complex_has(self):
+        """Test that complex selectors are allowed without `NOSTRICT`."""
 
-        self.assert_raises(':has(a ~ b)', SelectorSyntaxError)
+        markup = '<div id="1"><p id="2"><a id="3"></a></p><span id="4"></span></div>'
+        soup = self.soup(markup, 'html.parser')
+
+        for selector, expected in (
+            ('div:has(p a)', ['1']),
+            ('div:has(> p > a)', ['1']),
+            ('div:has(p ~ span)', ['1']),
+            ('div:has(> p + span)', ['1']),
+            ('div:has(a p)', []),
+            # The whole selector is relative to the anchor, so `div` can't be the anchor itself.
+            ('div:has(div a)', [])
+        ):
+            with self.subTest(selector=selector):
+                self.assertEqual([el['id'] for el in sv.select(selector, soup)], expected)
+
+        for selector in (':has(a >)', ':has(a ~ , b)', ':has(a > > b)'):
+            with self.subTest(selector=selector):
+                with self.assertRaises(SelectorSyntaxError):
+                    sv.compile(selector)
+
+    def test_complex_has_is_linear(self):
+        """
+        Test that complex selectors in `:has()` don't repeat work as a document grows.
+
+        These are the shapes behind earlier security advisories about quadratic matching.
+        """
+
+        from bs4 import BeautifulSoup
+        from unittest import mock
+
+        match = sv.css_match.CSSMatch._match_selectors
+
+        def count(markup, selector):
+            soup = BeautifulSoup(markup, 'html.parser')
+            with mock.patch.object(
+                sv.css_match.CSSMatch, '_match_selectors', autospec=True, side_effect=match
+            ) as patched:
+                sv.select(selector, soup)
+            return patched.call_count
+
+        def deep(n):
+            return '<div>' * n
+
+        def wide(n):
+            return '<div>' + '<a></a>' * n + '</div>'
+
+        def items(n):
+            return '<ul>' + '<li></li>' * n + '</ul>'
+
+        for make, selector in (
+            (wide, 'div:has(a ~ b)'),
+            (wide, 'div:has(a ~ a ~ b)'),
+            (wide, 'div:has(> a ~ b)'),
+            (wide, 'div:has(> a b) > a'),
+            (deep, 'div:has(div p)'),
+            (deep, 'div:has(> div p)'),
+            (deep, 'div:has(div > p)'),
+            (deep, 'div:has(div p) div'),
+            (items, ':nth-child(n of :has(~ li ~ p))'),
+            (items, ':nth-last-child(n of :has(+ li:nth-last-child(n) ~ p))')
+        ):
+            with self.subTest(selector=selector):
+                self.assertLessEqual(count(make(128), selector), 2 * count(make(64), selector) + 10)
 
     def test_has_empty(self):
         """Test has with empty slot due to no selectors."""
