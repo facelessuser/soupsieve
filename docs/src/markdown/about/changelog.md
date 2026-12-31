@@ -5,7 +5,7 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
--   **FIX**: A selector that starts or ends with a combinator, such as `> p` or `div >`, now reports the missing
+-   **ENHANCE**: A selector that starts or ends with a combinator, such as `> p` or `div >`, now reports the missing
     selector instead of an invalid character.
 -   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
     column instead of line 1, column 1.
