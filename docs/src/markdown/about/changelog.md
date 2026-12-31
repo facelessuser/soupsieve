@@ -14,6 +14,9 @@ icon: lucide/scroll-text
     selector is invalid. `NOSTRICT` still allows nesting.
 -   **ENHANCE**: A selector that starts or ends with a combinator, such as `> p` or `div >`, now reports the missing
     selector instead of an invalid character.
+-   **ENHANCE**: Clearer selector error messages. Pseudo-classes with bad or missing arguments say
+    what is wrong, and unclosed comments, incomplete namespace prefixes, and single colon pseudo-elements such as
+    `:before` are named as such.
 -   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
     column instead of line 1, column 1.
 -   **FIX**: ID and class selectors now look for the exact attribute names `id` and `class` on SVG and MathML

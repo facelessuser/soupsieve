@@ -1364,3 +1364,50 @@ class TestSyntaxErrorReporting(util.TestCase):
         self.assertEqual(e.line, None)
         self.assertEqual(e.col, None)
         self.assertEqual(str(e), 'Syntax Message')
+
+    def test_syntax_error_messages(self):
+        """Test that the message says what is wrong."""
+
+        for selector, message in (
+            (':has(> > a)', 'Multiple combinators in a row at position 7'),
+            (':has(, a)', "Expected a selector before the combinator ',' at position 5"),
+            ('a|', 'Malformed type selector at position 0'),
+            ('ns|', 'Malformed type selector at position 0'),
+            ('*|', 'Malformed type selector at position 0'),
+            ('|', 'Malformed type selector at position 0'),
+            ('a||b', 'Malformed type selector at position 0'),
+            ('/*', 'Unclosed comment at position 0'),
+            ('p/* comment', 'Unclosed comment at position 1'),
+            ('p!', "Invalid character '!' at position 1"),
+            ('p/', "Invalid character '/' at position 1"),
+            (':not', "Pseudo-class ':not' at position 0 requires arguments"),
+            ('p:nth-child', "Pseudo-class ':nth-child' at position 1 requires arguments"),
+            (':root()', "Pseudo-class ':root' at position 0 does not take arguments"),
+            (':first-child(2)', "Pseudo-class ':first-child' at position 0 does not take arguments"),
+            (':lang(en', "Unclosed pseudo-class ':lang' at position 8"),
+            (':lang(")"', "Unclosed pseudo-class ':lang' at position 9"),
+            (':lang("en)', "Unclosed pseudo-class ':lang' at position 10"),
+            (':dir(ltr /* )', "Unclosed pseudo-class ':dir' at position 13"),
+            (':nth-child(', "Unclosed pseudo-class ':nth-child' at position 11"),
+            (':lang()', "Invalid argument for pseudo-class ':lang' at position 0"),
+            (':dir(a b)', "Invalid argument for pseudo-class ':dir' at position 0"),
+            ('p:nth-child(x)', "Invalid argument for pseudo-class ':nth-child' at position 1"),
+            (':nth-of-type(1 of a)', "Invalid argument for pseudo-class ':nth-of-type' at position 0"),
+            (':lang(/* ) */)', "Invalid argument for pseudo-class ':lang' at position 0"),
+            ('p:before', "Pseudo-elements are not supported, found ':before' at position 1"),
+            ('p:AFTER', "Pseudo-elements are not supported, found ':after' at position 1"),
+            (':first-line', "Pseudo-elements are not supported, found ':first-line' at position 0"),
+            (':first-letter', "Pseudo-elements are not supported, found ':first-letter' at position 0"),
+            (':before(', "':before' was detected as a pseudo-class")
+        ):
+            with self.subTest(selector=selector):
+                with self.assertRaises(sv.SelectorSyntaxError) as cm:
+                    sv.compile(selector)
+                self.assertEqual(str(cm.exception).split('\n')[0][:len(message)], message)
+
+    def test_syntax_error_disallowed_message(self):
+        """Test the message for an ignored pseudo-class."""
+
+        with self.assertRaises(sv.SelectorSyntaxError) as cm:
+            sv.compile('p:has(a)', ignore={':has'})
+        self.assertEqual(str(cm.exception).split('\n')[0], "The selector ':has' at position 1 has been disallowed")
