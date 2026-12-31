@@ -53,6 +53,8 @@ icon: lucide/scroll-text
 -   **FIX**: Speed up matching classes. When a pattern can match any tag name, but every selector in it needs an ID, a
     class, or an attribute, such as `.a`, `#b`, or `[href]`, `select()`, `select_one()`, and `iselect()` now skip
     elements without attributes before matching them.
+-   **FIX**: Elements added to an HTML document without a namespace, such as with `new_tag()`, are now treated as HTML
+    elements when the document was parsed with `html5lib`, as they already were with other HTML parsers.
 
 ## 4.1.6
 
