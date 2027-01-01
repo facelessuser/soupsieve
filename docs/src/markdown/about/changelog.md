@@ -5,8 +5,9 @@ icon: lucide/scroll-text
 
 ## 4.1.7
 
--   **FIX**: Avoid matching each candidate twice when selecting by tag name alone, for example with `a`,
-    `th, td`, or `*`.
+-   **ENHANCE**: `select()` is faster for type and universal selectors, such as `td`, `th, td`, and `*`, as elements that
+    such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace prefix
+    also no longer look up each element's namespace when there is no default namespace.
 -   **ENHANCE**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
     supposed that browsers also restricted it to compound selectors. While `:has()` has been measured to be linear in
     time, it is still known to be a poor performing selector, even if in linear time. `:has()` can be ignored if

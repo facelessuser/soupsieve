@@ -1145,9 +1145,12 @@ class CSSMatch(_DocumentNav):
     def match_namespace(self, el: bs4.Tag, tag: ct.SelectorTag) -> bool:
         """Match the namespace of the element."""
 
+        default_namespace = self.namespaces.get('')
+        # Without a prefix or a default namespace, any namespace matches, so don't look up the element's.
+        if tag.prefix is None and default_namespace is None:
+            return True
         match = True
         namespace = self.get_tag_ns(el)
-        default_namespace = self.namespaces.get('')
         tag_ns = '' if tag.prefix is None else self.namespaces.get(tag.prefix)
         # We must match the default namespace if one is not provided
         if tag.prefix is None and (default_namespace is not None and namespace != default_namespace):
@@ -2663,16 +2666,15 @@ class CSSMatch(_DocumentNav):
 
         yield match
 
-    def get_tag_names(self, *, exact: bool = False) -> set[str] | None:
+    def get_tag_names(self) -> set[str] | None:
         """
         Get the tag names that an element must have one of to match, or `None` if it can have any.
 
-        If any selector names no tag, or the universal one, any element may match. Only XML documents and
-        foreign elements in HTML require the exact names.
+        If any selector names no tag, or the universal one, any element may match. Names are lowered unless the
+        document is XML, where they are compared exactly.
         """
 
         names = set()
-        exact = exact or self.is_xml
         for selector in self.selectors:
             # A selector that can never match, such as `:focus`, needs no name.
             if selector is ct.Null:
@@ -2680,27 +2682,35 @@ class CSSMatch(_DocumentNav):
             tag = selector.tag
             if tag is None or tag.universal:
                 return None
-            names.add(tag.name if exact else self.lower(tag.name))
+            names.add(tag.name if self.is_xml else self.lower(tag.name))
         return names
 
-    def matches_by_name_only(self) -> bool:
-        """Check if the tag names alone decide the match, apart from case on foreign elements in HTML."""
+    def get_decided_names(self) -> tuple[bool, set[str], set[str]]:
+        """
+        Get what is enough on its own for an element to match: being any element, or having one of these names.
 
-        if self.selectors.is_not or self.selectors.is_html or self.namespaces.get('') is not None:
-            return False
+        This comes from the selectors that are only a universal or type selector, when no namespace limits them. The
+        first set of names is enough for any element. The second holds them lowered, and is only enough for an element
+        whose names are matched case insensitively. Other differences in case are left to `match_tagname()`.
+        """
+
+        names: set[str] = set()
+        default_namespace = self.namespaces.get('')
         for selector in self.selectors:
             if selector is ct.Null:
                 continue
             tag = selector.tag
             if (
-                tag is None or tag.prefix is not None or selector.flags or selector.ids or selector.classes or
-                selector.attributes or selector.nth or selector.lang or selector.selectors or selector.relation or
-                selector.contains
+                tag is None or
+                not (tag.universal_prefix or (tag.prefix is None and default_namespace is None)) or
+                selector.flags or selector.ids or selector.classes or selector.attributes or selector.nth or
+                selector.selectors or selector.relation or selector.contains or selector.lang
             ):
-                return False
+                continue
             if tag.universal:
-                break
-        return True
+                return True, names, set()
+            names.add(tag.name)
+        return False, names, {self.lower(name) for name in names}
 
     def needs_attributes(self) -> bool:
         """
@@ -2730,13 +2740,13 @@ class CSSMatch(_DocumentNav):
         # `match_tagname()`, a name is only lowered when it has the length of one of the names, so the names cached
         # are the same ones that matching would cache.
         names = self.get_tag_names()
-        names_only = None
-        check_case = names is not None and self.has_namespaces and not self.is_xml
-        exact_names = None
         lengths = set() if names is None or self.is_xml else {len(name) for name in names}
         lower = self.lower
         # When any name can match, elements without attributes can still be skipped if every selector needs one.
         needs_attributes = names is None and self.needs_attributes()
+        # Elements that a universal or type selector alone matches need no further matching. Which those are is only
+        # worked out if an element gets past the checks above.
+        decided = None
 
         # Selecting from a `template` is how its contents are reached, but only for that `template`.
         for child in self.get_tag_descendants(self.tag, template_contents=True):
@@ -2748,18 +2758,17 @@ class CSSMatch(_DocumentNav):
                 continue
             if needs_attributes and not child.attrs:
                 continue
-            # Only inspect the rest of the selectors when a candidate reaches the matcher.
-            if names_only is None:
-                names_only = self.matches_by_name_only()
-            # The prefilter uses lowercase names in HTML, but foreign elements must match exactly.
-            if names_only and check_case and not self.names_insensitive(child):
-                if exact_names is None:
-                    exact_names = self.get_tag_names(exact=True)
-                    assert exact_names is not None
-                if child.name not in exact_names:
-                    continue
-            # get_tag_descendants() has already checked that the child is a tag.
-            if not self.is_doc(child) and (names_only or self.match_selectors(child, self.selectors)):
+            if decided is None:
+                decided = self.get_decided_names()
+            any_name, exact_names, lower_names = decided
+            if (
+                (
+                    any_name or
+                    child.name in exact_names or
+                    (child.name in lower_names and self.names_insensitive(child))
+                ) and
+                not self.is_doc(child)
+            ) or self.match(child):
                 yield child
                 if lim is not None:
                     lim -= 1
