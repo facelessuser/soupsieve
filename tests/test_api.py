@@ -5,6 +5,7 @@ import copy
 import random
 import pytest
 import pickle
+from unittest.mock import patch
 
 
 class TestSoupSieve(util.TestCase):
@@ -447,8 +448,6 @@ class TestSoupSieve(util.TestCase):
         """Test that the tags of a list that are in the same document share one matcher and its caches."""
 
         from bs4 import BeautifulSoup
-        from unittest import mock
-
         n = 32
         soup = BeautifulSoup('<ul>' + '<li>x' * n, 'html.parser')
         other = BeautifulSoup('<ul>' + '<li>x' * n, 'html.parser')
@@ -459,7 +458,7 @@ class TestSoupSieve(util.TestCase):
             (':has(li)', 2 * (n - 1) + 2, 2),
             (':scope', 2 * (n + 1), 2 * (n + 1))
         ):
-            with mock.patch.object(sv.css_match.CSSMatch, '__init__', autospec=True, side_effect=init) as patched:
+            with patch.object(sv.css_match.CSSMatch, '__init__', autospec=True, side_effect=init) as patched:
                 self.assertEqual(len(sv.filter(selector, nodes)), matches)
             self.assertEqual(patched.call_count, matchers)
 
@@ -467,8 +466,6 @@ class TestSoupSieve(util.TestCase):
         """Test that the top level elements of a fragment, which are siblings, share one matcher and its caches."""
 
         from bs4 import BeautifulSoup
-        from unittest import mock
-
         n = 32
         soup = BeautifulSoup('<div><p>x</p></div>' * n, 'html.parser')
         detached = BeautifulSoup('<div><p>x</p></div>', 'html.parser').div.extract()
@@ -483,7 +480,7 @@ class TestSoupSieve(util.TestCase):
             (':nth-child(n of p)', n + 1),
             (':root', 1),
         ):
-            with mock.patch.object(sv.css_match.CSSMatch, '__init__', autospec=True, side_effect=init) as patched:
+            with patch.object(sv.css_match.CSSMatch, '__init__', autospec=True, side_effect=init) as patched:
                 self.assertEqual(len(sv.filter(selector, nodes)), matches, selector)
             # One for the fragment, and one for the detached tree.
             self.assertEqual(patched.call_count, 2, selector)
@@ -495,15 +492,13 @@ class TestSoupSieve(util.TestCase):
         """Test that filtering the tags of a fragment with many top level elements counts each sibling once."""
 
         from bs4 import BeautifulSoup
-        from unittest import mock
-
         n = 200
         soup = BeautifulSoup('<div><p>x</p></div>' * n, 'html.parser')
         nodes = soup.find_all(True)
         candidate = sv.css_match.CSSMatch.match_nth_candidate
         for selector in (':nth-child(2n)', ':nth-last-child(n)', ':first-of-type', ':nth-of-type(n)'):
             expected = sv.select(selector, soup)
-            with mock.patch.object(
+            with patch.object(
                 sv.css_match.CSSMatch, 'match_nth_candidate', autospec=True, side_effect=candidate
             ) as patched:
                 self.assertEqual(sv.filter(selector, nodes), expected, selector)
@@ -682,6 +677,49 @@ class TestSoupSieve(util.TestCase):
         matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
         self.assertEqual([el.name for el in matcher.select()], ['p'])
 
+    def test_select_by_tag_name_only(self):
+        """A list of type selectors need not match each tag a second time."""
+
+        soup = self.soup('<p id="a"></p><span id="b"></span><p id="c"></p>', 'html.parser')
+        with patch.object(sv.css_match.CSSMatch, 'match_selectors') as match:
+            for pattern, expected in (
+                ('p', ['a', 'c']), ('p, :focus', ['a', 'c']), ('SPAN, p, P', ['a', 'b', 'c']), ('*', ['a', 'b', 'c'])
+            ):
+                self.assertEqual([el['id'] for el in sv.select(pattern, soup)], expected, pattern)
+            match.assert_not_called()
+
+    def test_select_without_tag_candidates(self):
+        """Do not check other selector conditions if the name filter skips every tag."""
+
+        soup = self.soup('<p><strong>Title</strong><a>Link</a></p>', 'html.parser')
+        with patch.object(sv.css_match.CSSMatch, 'get_decided_names') as check:
+            self.assertEqual(sv.select('h1, h2, h3, h4, h5, h6', soup), [])
+            check.assert_not_called()
+
+    @util.requires_html5lib
+    def test_select_tag_names_in_html_and_svg(self):
+        """Keep exact SVG names even when the name filter folds their case."""
+
+        soup = self.soup('<p></p><svg><linearGradient></linearGradient><path></path></svg>', 'html5lib')
+        self.assertEqual([el.name for el in sv.select('P, linearGradient', soup)], ['p', 'linearGradient'])
+        self.assertEqual([el.name for el in sv.select('P, lineargradient', soup)], ['p'])
+        self.assertEqual([el.name for el in sv.select('P, *', soup.svg)], ['linearGradient', 'path'])
+
+    def test_select_tag_names_with_other_conditions(self):
+        """A tag name alone is not enough if any selector has another condition."""
+
+        soup = self.soup('<p id="a" class="x" lang="en">A</p><span id="b"></span><p id="c"></p>', 'html.parser')
+        for pattern in (
+            'span, p#a', 'span, p.x', 'span, p[id=a]', 'span, p:first-child', 'span, p:not(#c)',
+            'span, p:has(+ span)', 'span, p:-soup-contains(A)', 'span, p:lang(en)'
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertEqual([el['id'] for el in sv.select(pattern, soup)], ['a', 'b'])
+        self.assertEqual([el['id'] for el in sv.select('span, p:empty', soup)], ['b', 'c'])
+        self.assertEqual([el['id'] for el in sv.select('span, span + p', soup)], ['b', 'c'])
+        self.assertEqual(sv.select('p, span', soup, namespaces={'': 'urn:other'}), [])
+        self.assertEqual(sv.select('|p, span', soup), [soup.span])
+
     def test_select_skips_elements_without_attributes(self):
         """Test that `select()` only skips elements without attributes when every selector needs one."""
 
@@ -713,6 +751,35 @@ class TestSoupSieve(util.TestCase):
                 matcher = sv.css_match.CSSMatch(compiled.selectors, soup, None, 0)
                 self.assertEqual(matcher.needs_attributes(), needed)
                 self.assertEqual([id(el) for el in compiled.select(soup)], [id(el) for el in expected])
+
+    def test_select_skips_matching_when_the_name_decides(self):
+        """Test that elements matched by a universal or type selector alone are not matched again."""
+
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup('<div><p class="a"></p><span></span></div>', 'html.parser')
+        svg = 'http://www.w3.org/2000/svg'
+        for pattern, namespaces, matched in (
+            ('p', None, []),
+            ('div, span', None, []),
+            ('*', None, []),
+            ('*|p', {'': svg}, []),
+            ('P', None, []),
+            ('*|p', None, []),
+            ('p, span.a', None, ['span']),
+            ('p.a', None, ['p']),
+            ('div p', None, ['p']),
+            ('p:first-child', None, ['p']),
+            ('p', {'': svg}, ['p']),
+            ('*', {'': svg}, ['div', 'p', 'span'])
+        ):
+            with self.subTest(pattern=pattern, namespaces=namespaces):
+                compiled = sv.compile(pattern, namespaces)
+                expected = [el for el in soup.find_all(True) if compiled.match(el)]
+                match = sv.css_match.CSSMatch.match
+                with patch.object(sv.css_match.CSSMatch, 'match', autospec=True, side_effect=match) as spy:
+                    self.assertEqual([id(el) for el in compiled.select(soup)], [id(el) for el in expected])
+                self.assertEqual([call.args[1].name for call in spy.call_args_list], matched)
 
     def test_iselect_attributes_changed_while_iterating(self):
         """Test that an element is only checked for attributes when `iselect()` reaches it."""
