@@ -682,6 +682,53 @@ class TestSoupSieve(util.TestCase):
         matcher = sv.css_match.CSSMatch(sv.compile('p').selectors, soup, None, 0)
         self.assertEqual([el.name for el in matcher.select()], ['p'])
 
+    def test_select_by_tag_name_only(self):
+        """A list of type selectors need not match each tag a second time."""
+
+        from unittest import mock
+
+        soup = self.soup('<p id="a"></p><span id="b"></span><p id="c"></p>', 'html.parser')
+        with mock.patch.object(sv.css_match.CSSMatch, 'match_selectors') as match:
+            for pattern, expected in (
+                ('p', ['a', 'c']), ('p, :focus', ['a', 'c']), ('SPAN, p, P', ['a', 'b', 'c']), ('*', ['a', 'b', 'c'])
+            ):
+                self.assertEqual([el['id'] for el in sv.select(pattern, soup)], expected, pattern)
+            match.assert_not_called()
+
+    def test_select_without_tag_candidates(self):
+        """Do not check other selector conditions if the name filter skips every tag."""
+
+        from unittest import mock
+
+        soup = self.soup('<p><strong>Title</strong><a>Link</a></p>', 'html.parser')
+        with mock.patch.object(sv.css_match.CSSMatch, 'matches_by_name_only') as check:
+            self.assertEqual(sv.select('h1, h2, h3, h4, h5, h6', soup), [])
+            check.assert_not_called()
+
+    @util.requires_html5lib
+    def test_select_tag_names_in_html_and_svg(self):
+        """Keep exact SVG names even when the name filter folds their case."""
+
+        soup = self.soup('<p></p><svg><linearGradient></linearGradient><path></path></svg>', 'html5lib')
+        self.assertEqual([el.name for el in sv.select('P, linearGradient', soup)], ['p', 'linearGradient'])
+        self.assertEqual([el.name for el in sv.select('P, lineargradient', soup)], ['p'])
+        self.assertEqual([el.name for el in sv.select('P, *', soup.svg)], ['linearGradient', 'path'])
+
+    def test_select_tag_names_with_other_conditions(self):
+        """A tag name alone is not enough if any selector has another condition."""
+
+        soup = self.soup('<p id="a" class="x" lang="en">A</p><span id="b"></span><p id="c"></p>', 'html.parser')
+        for pattern in (
+            'span, p#a', 'span, p.x', 'span, p[id=a]', 'span, p:first-child', 'span, p:not(#c)',
+            'span, p:has(+ span)', 'span, p:-soup-contains(A)', 'span, p:lang(en)'
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertEqual([el['id'] for el in sv.select(pattern, soup)], ['a', 'b'])
+        self.assertEqual([el['id'] for el in sv.select('span, p:empty', soup)], ['b', 'c'])
+        self.assertEqual([el['id'] for el in sv.select('span, span + p', soup)], ['b', 'c'])
+        self.assertEqual(sv.select('p, span', soup, namespaces={'': 'urn:other'}), [])
+        self.assertEqual(sv.select('|p, span', soup), [soup.span])
+
     def test_select_skips_elements_without_attributes(self):
         """Test that `select()` only skips elements without attributes when every selector needs one."""
 
