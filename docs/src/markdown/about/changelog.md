@@ -3,14 +3,14 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 4.1.7
+## 4.2.0
 
+-   **NEW**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
+    supposed that browsers also restricted it to compound selectors. Remember that using `NOCACHE` removes any linear
+    time protections in place and it you can always ignore `:has()` with `ignore`.
 -   **ENHANCE**: `select()` is faster for type and universal selectors, such as `td`, `th, td`, and `*`, as elements that
     such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace prefix
     also no longer look up each element's namespace when there is no default namespace.
--   **ENHANCE**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
-    supposed that browsers also restricted it to compound selectors. Remember that using. Remember that using `NOCACHE`
-    removes any linear time protections in place and it you can always ignore `:has()` with `ignore`.
 -   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
     selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
     selector is invalid. `NOSTRICT` still allows nesting.
