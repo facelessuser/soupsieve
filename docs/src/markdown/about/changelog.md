@@ -9,9 +9,8 @@ icon: lucide/scroll-text
     such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace prefix
     also no longer look up each element's namespace when there is no default namespace.
 -   **ENHANCE**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
-    supposed that browsers also restricted it to compound selectors. While `:has()` has been measured to be linear in
-    time, it is still known to be a poor performing selector, even if in linear time. `:has()` can be ignored if
-    desired. `NOCACHE` removes linear time protections.
+    supposed that browsers also restricted it to compound selectors. Remember that using. Remember that using `NOCACHE`
+    removes any linear time protections in place and it you can always ignore `:has()` with `ignore`.
 -   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
     selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
     selector is invalid. `NOSTRICT` still allows nesting.
