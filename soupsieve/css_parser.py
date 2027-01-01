@@ -50,6 +50,7 @@ PSEUDO_SIMPLE = {
     ":first-of-type",
     ":in-range",
     ":open",
+    ":closed",
     ":out-of-range",
     ":last-child",
     ":last-of-type",
@@ -887,6 +888,8 @@ CSS_IN_RANGE = CSSPattern(RANGE_INPUT, FLG_PSEUDO | FLG_HTML | FLG_IN_RANGE)
 CSS_OUT_OF_RANGE = CSSPattern(RANGE_INPUT, FLG_PSEUDO | FLG_HTML | FLG_OUT_OF_RANGE)
 # CSS pattern for :open
 CSS_OPEN = CSSPattern('html|*:is(details, dialog)[open]', FLG_PSEUDO | FLG_HTML)
+# CSS pattern for :closed
+CSS_CLOSED = CSSPattern('html|*:is(details, dialog):not([open])', FLG_PSEUDO | FLG_HTML)
 # CSS pattern for :muted
 CSS_MUTED = CSSPattern('html|*:is(video, audio)[muted]', FLG_PSEUDO | FLG_HTML)
 # CSS pattern default for `:nth-child` "of S" feature
@@ -937,6 +940,7 @@ class CSSParser:
             ':required': CSS_REQUIRED,
             ':muted': CSS_MUTED,
             ':open': CSS_OPEN,
+            ':closed': CSS_CLOSED,
             ':optional': CSS_OPTIONAL,
             ':read-only': CSS_READ_ONLY,
             ':read-write': CSS_READ_WRITE,
