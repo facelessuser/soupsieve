@@ -296,3 +296,19 @@ class TestPlaceholderShown(util.TestCase):
                 self.assertEqual(len(sv.select(':placeholder-shown', soup)), matches)
             # Each `textarea` only checks its own children: at most a text node and another `textarea`.
             self.assertLessEqual(patched.call_count, 2 * n)
+
+    def test_placeholder_shown_other_elements(self):
+        """Test that only `input` and `textarea` elements match, even if others have a `placeholder`."""
+
+        markup = """
+        <div id="0" placeholder="text"></div>
+        <p id="1" placeholder="text"></p>
+        <textarea id="2" placeholder="text"></textarea>
+        """
+
+        self.assert_selector(
+            markup,
+            ":placeholder-shown",
+            ['2'],
+            flags=util.HTML
+        )

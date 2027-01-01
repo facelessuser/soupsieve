@@ -483,6 +483,18 @@ class TestHas(util.TestCase):
             with self.subTest(selector=selector, flags='NOSTRICT'):
                 sv.compile(selector, custom=custom, flags=NOSTRICT)
 
+    def test_nested_has_custom_search(self):
+        """Test that `:has()` is found wherever it is in a custom selector."""
+
+        custom = {':--empty': ':is()', ':--nth': ':nth-child(1 of :has(a))', ':--plain-nth': ':nth-child(1 of p)'}
+        soup = self.soup('<div id="1"><p><a></a></p></div>', 'html.parser')
+
+        # A forgiven empty selector has nothing to search.
+        self.assertEqual(sv.select('div:has(:--empty)', soup, custom=custom), [])
+        self.assertEqual([el['id'] for el in sv.select('div:has(:--plain-nth)', soup, custom=custom)], ['1'])
+        with self.assertRaises(SelectorSyntaxError):
+            sv.compile('div:has(:--nth)', custom=custom)
+
     def test_nested_has_nostrict(self):
         """Test that `NOSTRICT` still allows nesting."""
 
