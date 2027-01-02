@@ -3,14 +3,14 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 4.2.0
+## 4.2
 
--   **NEW**: `:has()` now allows complex selectors, such as `:has(a > b)`, without `NOSTRICT`. We had incorrectly
-    supposed that browsers also restricted it to compound selectors. Remember that using `NOCACHE` removes any linear
-    time protections in place and it you can always ignore `:has()` with `ignore`.
--   **ENHANCE**: `select()` is faster for type and universal selectors, such as `td`, `th, td`, and `*`, as elements that
-    such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace prefix
-    also no longer look up each element's namespace when there is no default namespace.
+-   **NEW**: Bring back allowing complex selectors for `:has()` without `NOSTRICT`, such as `:has(a > b)`. We had
+    incorrectly supposed that browsers also restricted it to compound selectors. Remember that using `NOCACHE` removes
+    any linear time protections in place and it you can always ignore `:has()` with `ignore`.
+-   **ENHANCE**: `select()` is faster for type and universal selectors, such as `td`, `th, td`, and `*`, as elements
+    that such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace
+    prefix also no longer look up each element's namespace when there is no default namespace.
 -   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
     selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
     selector is invalid. `NOSTRICT` still allows nesting.
@@ -19,28 +19,28 @@ icon: lucide/scroll-text
 -   **ENHANCE**: Clearer selector error messages. Pseudo-classes with bad or missing arguments say
     what is wrong, and unclosed comments, incomplete namespace prefixes, and single colon pseudo-elements such as
     `:before` are named as such.
--   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line and
-    column instead of line 1, column 1.
+-   **FIX**: Errors at the end of a selector with multiple lines, such as an unclosed `:is(`, now report the last line
+    and column instead of line 1, column 1.
 -   **FIX**: ID and class selectors now look for the exact attribute names `id` and `class` on SVG and MathML
     elements in HTML documents, just like attribute selectors.
 -   **FIX**: `:lang()` now looks for the exact attribute name `lang` on SVG elements in HTML documents, and for the
     exact names `http-equiv` and `content` on a `meta` element in XHTML documents parsed as XML, as browsers do.
--   **FIX**: `:is()` and `:where()` now raise a `SelectorSyntaxError` for a selector that ends with a combinator, such as
-    `:is(div >)` and `:is(div >, p)`, just as `:is(p, div >)` already did. Only empty selectors are forgiven.
+-   **FIX**: `:is()` and `:where()` now raise a `SelectorSyntaxError` for a selector that ends with a combinator, such
+    as `:is(div >)` and `:is(div >, p)`, just as `:is(p, div >)` already did. Only empty selectors are forgiven.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not
     record namespaces. A prefix mapped to an empty string now matches attributes in no namespace with any parser.
--   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when given
-    something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space, such as
-    `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`. The error points at the
-    first invalid value.
+-   **FIX**: `:-soup-contains()`, `:-soup-contains-own()`, and `:contains()` now raise a `SelectorSyntaxError` when
+    given something other than a comma separated list of identifiers and quoted strings. Unquoted text with a space,
+    such as `:-soup-contains(some text)`, was silently parsed as a selector, as if it was in `:is()`. The error points
+    at the first invalid value.
 -   **FIX**: `An+B` values in `:nth-child()` and related pseudo-classes are now clamped to 2147483647 in either
     direction, as browsers do. A value with more digits than Python will convert to an integer no longer raises a
     `SelectorSyntaxError`, and a very large value no longer slows down matching.
--   **FIX**: Leading zeros in the year of a date or time `input` no longer count towards the number of digits that Python
-    will convert, so a small year padded with thousands of zeros is no longer treated as invalid. A year too large to be
-    accepted is now rejected without converting it to an integer.
+-   **FIX**: Leading zeros in the year of a date or time `input` no longer count towards the number of digits that
+    Python will convert, so a small year padded with thousands of zeros is no longer treated as invalid. A year too
+    large to be accepted is now rejected without converting it to an integer.
 -   **FIX**: A default namespace now applies to every compound selector without a type selector, as CSS specifies, and
     not only to the last one. Previously, `.a` in `.a > b` matched elements in any namespace, unlike `*.a > b`. `:root`
     and `:scope` are compound selectors too, so `:root > b` no longer matches if the root is not in the default
@@ -48,18 +48,18 @@ icon: lucide/scroll-text
 -   **FIX**: Within pseudo-classes such as `:is()`, `:not()`, and `:has()`, and in custom selectors, only the last
     compound selector is exempt from the default namespace, as CSS specifies. Previously, `.a` in `:is(.a > b)` was
     exempt as well. In `:nth-child(an+b of S)` and `:nth-last-child(an+b of S)`, nothing is exempt.
--   **FIX**: `:disabled` now matches a form element in a disabled `fieldset` when an element that is not an HTML element,
-    such as an SVG `svg`, is between them, as browsers do. `:enabled`, `:read-only`, `:read-write`, `:in-range`, and
-    `:out-of-range`, which depend on it, are fixed as well.
+-   **FIX**: `:disabled` now matches a form element in a disabled `fieldset` when an element that is not an HTML
+    element, such as an SVG `svg`, is between them, as browsers do. `:enabled`, `:read-only`, `:read-write`
+    `:in-range`, and `:out-of-range`, which depend on it, are fixed as well.
 -   **FIX**: Improve performance and memory usage of `:disabled`, and the pseudo-classes that depend on it, by checking
     every form element for a disabled `fieldset` the same way.
 -   **FIX**: An escaped asterisk in a type selector, such as `\*` or `\2a`, now matches only elements named `*`
     instead of matching every element like the universal selector.
 -   **FIX**: An escaped asterisk in a namespace prefix, such as `\*|div` or `[\*|href]`, is now treated as a literal
     prefix name instead of matching every namespace like `*|`.
--   **FIX**: The value of an attribute that HTML treats as case insensitive, such as `type`, is now only matched that way
-    when the attribute selector has no namespace prefix, as browsers do. `[*|type=a]` and `[ns|type=a]` no longer match
-    `type="A"`. Use the `i` flag, such as `[*|type=a i]`, to ignore case.
+-   **FIX**: The value of an attribute that HTML treats as case insensitive, such as `type`, is now only matched that
+    way when the attribute selector has no namespace prefix, as browsers do. `[*|type=a]` and `[ns|type=a]` no longer
+    match `type="A"`. Use the `i` flag, such as `[*|type=a i]`, to ignore case.
 -   **FIX**: Keywords written with CSS escapes are now accepted in `:nth-child()` and related pseudo-classes, such as
     `:nth-child(2\6e+1)`, and as the `i` or `s` flag of an attribute selector, such as `[attr=value \69]`.
 -   **FIX**: Comments are now accepted between any two parts of a compound selector, as CSS allows, such as in
@@ -76,8 +76,9 @@ icon: lucide/scroll-text
     documents and in HTML documents parsed with `html.parser` on older Python versions. Only the text directly under a
     `textarea` is now checked, as the HTML specification does, and the text of any child elements is ignored. Found by
     "Lukasz Mikula of Monethic" (@0xluk3).
--   **FIX**: `:placeholder-shown` no longer matches a `textarea` that contains only a new line in an XHTML document parsed
-    as XML. Only an HTML parser drops a new line at the start of a `textarea`, so browsers treat it as content in XHTML.
+-   **FIX**: `:placeholder-shown` no longer matches a `textarea` that contains only a new line in an XHTML document
+    parsed as XML. Only an HTML parser drops a new line at the start of a `textarea`, so browsers treat it as content in
+    XHTML.
 -   **FIX**: `:link` and `:any-link` now match an SVG `a` element that has an `href` or `xlink:href` attribute in an
     HTML or XHTML document, as browsers do. A parser that keeps namespaces, such as `html5lib`, puts the element in
     the SVG namespace, where it was never treated as a link.
