@@ -27,6 +27,9 @@ icon: lucide/scroll-text
     exact names `http-equiv` and `content` on a `meta` element in XHTML documents parsed as XML, as browsers do.
 -   **FIX**: `:is()` and `:where()` now raise a `SelectorSyntaxError` for a selector that ends with a combinator, such
     as `:is(div >)` and `:is(div >, p)`, just as `:is(p, div >)` already did. Only empty selectors are forgiven.
+-   **FIX**: An unknown keyword argument to `compile()`, `select()`, and the other API functions is no longer
+    silently ignored. A misspelled `ignore` or `max_selectors` was swallowed, so the restriction it was meant
+    to set was bypassed without any error. It now raises a `TypeError`, as an unknown argument normally does.
 -   **FIX**: Selectors such as `:nth-of-type()` now count non-HTML elements, such as SVG or MathML, with names that
     differ only in case as separate types in HTML documents, just as type selectors match them.
 -   **FIX**: An attribute selector such as `[xlink|href]` no longer matches a plain `href` when a parser does not

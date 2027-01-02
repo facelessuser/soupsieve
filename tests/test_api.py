@@ -31,6 +31,27 @@ class TestSoupSieve(util.TestCase):
         # `None` is the same as not setting them.
         self.assertIs(sv.compile(pattern, ignore=None, max_selectors=None), pattern)
 
+    def test_unknown_keyword_arguments(self):
+        """Test that an unknown keyword argument is not silently ignored.
+
+        A misspelled `ignore` or `max_selectors` used to be swallowed by `**kwargs`, so the
+        restriction it was meant to set was bypassed without any error.
+        """
+
+        soup = self.soup('<div id="1"><p id="2"></p></div>', 'html.parser')
+        calls = (
+            lambda: sv.compile('div:has(p)', ignroe=[':has']),
+            lambda: sv.select('div:has(p)', soup, max_selector=1),
+            lambda: sv.select_one('div', soup, bogus=1),
+            lambda: list(sv.iselect('div', soup, bogus=1)),
+            lambda: sv.match('div', soup.div, bogus=1),
+            lambda: sv.closest('div', soup.div, bogus=1),
+            lambda: sv.filter('div', [soup.div], bogus=1)
+        )
+        for call in calls:
+            with self.assertRaises(TypeError):
+                call()
+
     def test_max_selectors_default(self):
         """Test that not setting `max_selectors` uses the default limit, and shares its cached pattern."""
 
