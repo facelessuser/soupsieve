@@ -1054,44 +1054,32 @@ class CSSMatch(_DocumentNav):
         if ns is None:
             return None
 
-        value = None
+        insensitive = self.names_insensitive(el)
+        target = self.lower(attr) if insensitive else attr
+
+        if not ns:
+            # The name is matched as a whole, prefix included, as the selector may be trying `p\:a` to match `p:a`.
+            # Look it up directly, as comparing it to every attribute is slow for an element with many of them. HTML
+            # parsers already lower names, so the rest only need to be compared if the name isn't found as is.
+            attrs = el.attrs
+            if target in attrs:
+                value = attrs[target]
+                return '' if value is None else value
+            if insensitive:
+                for k, v in self.iter_attributes(el):
+                    if self.lower(k) == target:
+                        return v
+            return None
+
+        # A parser that does not record namespaces only provides attributes in no namespace.
         if self.supports_namespaces():
-            insensitive = self.names_insensitive(el)
-            target = self.lower(attr) if insensitive else attr
             for k, v in self.iter_attributes(el):
-
-                # Get attribute parts
                 namespace, name = self.split_namespace(el, k)
-
-                # Can't match a prefix attribute as we haven't specified one to match
-                # Try to match it normally as a whole `p:a` as selector may be trying `p\:a`.
-                if not ns:
-                    if (self.lower(k) if insensitive else k) == target:
-                        value = v
-                        break
-                    # Coverage is not finding this even though it is executed.
-                    # Adding a print statement before this (and erasing coverage) causes coverage to find the line.
-                    # Ignore the false positive message.
-                    continue  # pragma: no cover
-
-                # We can't match our desired prefix attribute as the attribute doesn't have a prefix
                 if namespace is None or ns != namespace:
                     continue
-
-                # The attribute doesn't match.
-                if (self.lower(name) if insensitive and name is not None else name) != target:
-                    continue
-
-                value = v
-                break
-        elif not ns:
-            # A parser that does not record namespaces only provides attributes in no namespace.
-            for k, v in self.iter_attributes(el):
-                if self.lower(attr) != self.lower(k):
-                    continue
-                value = v
-                break
-        return value
+                if (self.lower(name) if insensitive and name is not None else name) == target:
+                    return v
+        return None
 
     def names_insensitive(self, el: bs4.Tag) -> bool:
         """

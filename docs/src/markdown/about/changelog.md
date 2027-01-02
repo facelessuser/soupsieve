@@ -11,6 +11,9 @@ icon: lucide/scroll-text
 -   **ENHANCE**: `select()` is faster for type and universal selectors, such as `td`, `th, td`, and `*`, as elements
     that such a selector matches by name alone are no longer matched a second time. Type selectors without a namespace
     prefix also no longer look up each element's namespace when there is no default namespace.
+-   **ENHANCE**: Attribute selectors without a namespace prefix, such as `[href]`, now look the attribute up by name
+    instead of comparing the name to every attribute of the element. This is much faster when a selector has many
+    attributes that are found on an element with many attributes.
 -   **FIX**: `:has()` nested anywhere inside another `:has()`, such as in `:has(:not(:has(a)))` or through a custom
     selector, is now handled as browsers do: `:is()` and `:where()` drop the selector that holds it, and otherwise the
     selector is invalid. `NOSTRICT` still allows nesting.

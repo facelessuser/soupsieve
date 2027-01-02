@@ -1,6 +1,9 @@
 """Test attribute selectors."""
+from unittest import mock
+from bs4 import BeautifulSoup
 from .. import util
 import soupsieve as sv
+from soupsieve import css_match
 
 
 class TestAttribute(util.TestCase):
@@ -175,3 +178,37 @@ class TestAttributeEquivalence(util.TestCase):
             ["2", "3", "4"],
             flags=util.HTML5
         )
+
+    def test_attribute_mixed_case_in_tree(self):
+        """Test an attribute whose name was not lowered by the parser, such as one that was added to the tree."""
+
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib'):
+            with self.subTest(parser=parser):
+                soup = BeautifulSoup('<p id="0"></p><p id="1"></p>', parser)
+                soup.p['DATA-Name'] = 'a'
+                for selector in ('[data-name]', '[DATA-NAME=a]', '[|data-name]'):
+                    self.assertEqual([el['id'] for el in sv.select(selector, soup)], ['0'])
+
+    def test_attribute_none_value(self):
+        """Test an attribute without a value is treated as having an empty one."""
+
+        soup = BeautifulSoup('<p id="0"></p><p id="1"></p>', 'html.parser')
+        soup.p['data-name'] = None
+        for selector in ('[data-name]', '[data-name=""]'):
+            self.assertEqual([el['id'] for el in sv.select(selector, soup)], ['0'])
+
+    def test_many_attributes_are_not_scanned(self):
+        """Test attributes that are found by name are not each searched for among all the others."""
+
+        count = 200
+        names = [f'a{i}' for i in range(count)]
+        markup = '<p {}></p>'.format(' '.join(f'{name}="v"' for name in names))
+        selector = 'p' + ''.join(f'[{name}=v]' for name in names)
+        for parser in util.available_parsers('html.parser', 'lxml', 'html5lib', 'xml'):
+            for flags in (0, sv.NOCACHE):
+                with self.subTest(parser=parser, flags=flags):
+                    soup = BeautifulSoup(markup, parser)
+                    with mock.patch.object(
+                        css_match.CSSMatch, 'iter_attributes', side_effect=AssertionError('Attributes were scanned')
+                    ):
+                        self.assertEqual(len(sv.select(selector, soup, flags=flags)), 1)
